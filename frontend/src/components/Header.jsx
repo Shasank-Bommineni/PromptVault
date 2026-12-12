@@ -137,7 +137,7 @@ export default function Header({
                 className="absolute right-0 top-full mt-2 z-50 w-64 rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-3 shadow-[0_1px_0_rgba(0,0,0,0.4)] space-y-1.5"
               >
                 <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)]">
-                  Inference Model
+                  Inference model
                 </div>
                 <div className="text-xs font-medium text-[var(--text)]">
                   {isOnline
@@ -225,7 +225,7 @@ export default function Header({
               >
                 <div role="radiogroup" aria-label="Detection mode" className="space-y-1.5">
                   <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)]">
-                    Detection Mode
+                    Detection mode
                   </div>
                   <div className="space-y-1">
                     {DETECTION_OPTIONS.map((opt) => {
@@ -268,7 +268,7 @@ export default function Header({
                   className="pt-3 border-t border-[var(--border)] space-y-1.5"
                 >
                   <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)]">
-                    Masking Mode
+                    Masking mode
                   </div>
                   <div className="space-y-1">
                     {MASKING_OPTIONS.map((opt) => {

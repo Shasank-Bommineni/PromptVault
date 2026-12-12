@@ -338,16 +338,18 @@ export default function SanitizedPanel({
 
           {sanitizeResult ? (
             leakPassed ? (
-              <span className="font-mono text-sage font-medium">
-                {`Leak Guard: Pass (${scanned}/${scanned})`}
+              <span className="font-sans text-sage font-medium">
+                {`Outbound check passed · 0 of ${scanned} ${
+                  scanned === 1 ? 'secret' : 'secrets'
+                } in request`}
               </span>
             ) : (
-              <span className="font-mono text-coral font-medium">
-                Leak Guard: Tripped
+              <span className="font-sans text-coral font-medium">
+                Outbound check tripped
               </span>
             )
           ) : (
-            <span className="font-mono text-dim">Leak Guard: Idle</span>
+            <span className="font-sans text-dim">Outbound check idle</span>
           )}
 
           <span className="font-mono text-dim">{payloadBytes}</span>

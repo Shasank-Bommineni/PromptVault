@@ -189,6 +189,7 @@ export default function App() {
 
         <StatStrip
           sanitizeResult={sanitizeResult}
+          analyzeResult={analyzeResult}
           vaultStats={vaultStats}
           onViewOutboundJson={handleViewOutboundJson}
           onExportCertificate={downloadComplianceReport}

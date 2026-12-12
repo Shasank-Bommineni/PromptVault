@@ -47,7 +47,7 @@ export default function SecurityProofModal({
             id="security-proof-title"
             className="text-sm font-semibold text-ink"
           >
-            Firewall Self-Test
+            Firewall self-test
           </h2>
 
           <button
@@ -76,7 +76,7 @@ export default function SecurityProofModal({
                 }`}
               >
                 <span className="font-semibold tabular-nums">
-                  {`${passed} / ${total} ${allPassed ? 'Passed' : 'Failed'}`}
+                  {`${passed} / ${total} ${allPassed ? 'passed' : 'failed'}`}
                 </span>
                 <span className="text-muted tabular-nums">{`${durationMs} ms`}</span>
               </div>

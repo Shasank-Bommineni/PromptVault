@@ -27,8 +27,8 @@ const RULE_CATEGORIES = ['secret', 'credential', 'pii', 'network']
 
 const PRESET_SHORT_LABELS = {
   aws_config: 'AWS + Postgres',
-  patient_record: 'Patient Record',
-  startup_commit: 'Startup Commit'
+  patient_record: 'Patient record',
+  startup_commit: 'Startup commit'
 }
 
 const TASK_OPTIONS = [
@@ -504,7 +504,7 @@ export default function RawInputPanel({
               disabled={!text.trim() || sanitizing || loading}
               className="px-3 py-1.5 rounded-md border border-plum bg-plumTint text-ink hover:bg-plum/40 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors duration-150 cursor-pointer"
             >
-              Mask Only
+              Mask only
             </button>
 
             <button
@@ -522,7 +522,7 @@ export default function RawInputPanel({
               ) : (
                 <>
                   <Send className="w-3.5 h-3.5" />
-                  <span>Sanitize &amp; Send</span>
+                  <span>Sanitize &amp; ask Gemini</span>
                 </>
               )}
             </button>
@@ -685,7 +685,7 @@ export default function RawInputPanel({
             ) : (
               <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
             )}
-            <span>{`Custom Rules (${customRules.length})`}</span>
+            <span>{`Custom rules (${customRules.length})`}</span>
           </span>
           {customRules.length > 0 && (
             <span className="text-xs font-mono text-dim tabular-nums">

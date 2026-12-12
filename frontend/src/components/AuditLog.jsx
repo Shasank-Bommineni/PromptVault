@@ -63,7 +63,7 @@ export default function AuditLog({
             <ChevronRight className="w-4 h-4 text-muted" />
           )}
           <span className="text-xs font-semibold text-ink">
-            {`Audit Log (${total})`}
+            {`Audit log (${total})`}
           </span>
         </button>
 

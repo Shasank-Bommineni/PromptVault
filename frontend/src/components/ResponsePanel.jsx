@@ -166,7 +166,7 @@ export default function ResponsePanel({
       return (
         <div className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]">
           <p className="text-xs text-dim">
-            Run Sanitize &amp; Send to view output.
+            Run Sanitize &amp; ask Gemini to view output.
           </p>
         </div>
       )
@@ -286,7 +286,7 @@ export default function ResponsePanel({
             ) : (
               <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
             )}
-            <span>Re-hydrate Snippet</span>
+            <span>Show restore map</span>
           </span>
           {vaultEntries > 0 && (
             <span className="text-xs font-mono text-dim tabular-nums">
