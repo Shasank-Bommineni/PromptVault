@@ -317,3 +317,28 @@ def test_custom_rule_pii_and_network_shadow_decoys() -> None:
     assert restored == text
     assert info.replaced == 2
 
+
+def test_sanitize_store_vault_extension_flow(client) -> None:
+    session_ext = "ext-session-01"
+    san = client.post(
+        "/api/sanitize",
+        json={
+            "text": "AWS_ACCESS_KEY_ID=AKIA4T7Q2LMN7XZP3R6W",
+            "mode": "developer",
+            "masking_mode": "SHADOW_TWIN",
+            "session_id": session_ext,
+            "store_vault": True,
+        },
+    )
+    assert san.status_code == 200
+    decoy = san.json()["entities"][0]["placeholder"]
+
+    rehyd = client.post(
+        "/api/rehydrate",
+        json={"session_id": session_ext, "text": f"Rotate {decoy} immediately."},
+    )
+    assert rehyd.status_code == 200
+    assert rehyd.json()["restored_text"] == "Rotate AKIA4T7Q2LMN7XZP3R6W immediately."
+    assert rehyd.json()["rehydration"]["replaced"] == 1
+
+

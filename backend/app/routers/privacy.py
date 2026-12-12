@@ -155,6 +155,8 @@ def sanitize_only(body: SanitizeRequest, request: Request) -> SanitizeResponse:
     )
     outbound_payload = _build_outbound_payload(mask_res.text, system_instruction)
     leak_guard = _run_leak_guard(outbound_payload, mask_res.mapping)
+    if body.store_vault and body.session_id and mask_res.mapping:
+        vault_store.put_mapping(body.session_id, mask_res.mapping)
     risk = compute_risk(
         mask_res.entities, len(composed), custom_weights=custom_weights
     )

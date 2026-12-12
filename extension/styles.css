@@ -1,0 +1,61 @@
+#pv-ext-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #2b2b2e;
+  border: 1px solid #3e3e44;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+#pv-ext-bar .pv-btn {
+  appearance: none;
+  border: 1px solid #54545c;
+  background: #232326;
+  color: #f3f2f5;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#pv-ext-bar .pv-btn:hover:not(:disabled) {
+  background: #343439;
+}
+
+#pv-ext-bar .pv-btn-primary {
+  background: #f2c14e;
+  color: #1e1e21;
+  border-color: #f2c14e;
+  font-weight: 600;
+}
+
+#pv-ext-bar .pv-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pv-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 64px;
+  z-index: 2147483647;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #2b2b2e;
+  border: 1px solid #7bc99f;
+  color: #f3f2f5;
+  font-size: 12px;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.pv-toast-err {
+  border-color: #e87c7c;
+  color: #e87c7c;
+}

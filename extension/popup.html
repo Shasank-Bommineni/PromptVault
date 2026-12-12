@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>PromptVault</title>
+    <style>
+      body {
+        width: 280px;
+        margin: 0;
+        padding: 12px;
+        background: #1e1e21;
+        color: #f3f2f5;
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-size: 12px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .title {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .pill {
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid #3e3e44;
+        background: #2b2b2e;
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      .ok {
+        color: #7bc99f;
+        border-color: #7bc99f;
+      }
+      .err {
+        color: #e87c7c;
+        border-color: #e87c7c;
+      }
+      label {
+        display: block;
+        color: #ccc9d4;
+        margin-bottom: 4px;
+      }
+      select,
+      button {
+        width: 100%;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #3e3e44;
+        background: #2b2b2e;
+        color: #f3f2f5;
+        font-size: 12px;
+      }
+      .group {
+        margin-bottom: 10px;
+      }
+      .danger {
+        border-color: #e87c7c;
+        color: #e87c7c;
+        background: #3b2628;
+        cursor: pointer;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <span class="title">PromptVault</span>
+      <span id="status-pill" class="pill">Checking...</span>
+    </div>
+
+    <div class="row">
+      <span>Vaulted secrets</span>
+      <span id="vault-count" class="pill">0</span>
+    </div>
+
+    <div class="group">
+      <label for="mode-select">Detection mode</label>
+      <select id="mode-select">
+        <option value="developer">Developer</option>
+        <option value="enterprise">Enterprise</option>
+      </select>
+    </div>
+
+    <div class="group">
+      <label for="masking-select">Masking mode</label>
+      <select id="masking-select">
+        <option value="SHADOW_TWIN">Shadow Twin Decoys</option>
+        <option value="TAG_MODE">Bracketed Tags</option>
+      </select>
+    </div>
+
+    <button id="purge-btn" type="button" class="danger">Purge Vault</button>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

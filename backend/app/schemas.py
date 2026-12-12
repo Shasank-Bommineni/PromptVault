@@ -36,6 +36,8 @@ class SanitizeRequest(BaseModel):
     instruction: str = ""
     masking_mode: Literal["SHADOW_TWIN", "TAG_MODE"] = "TAG_MODE"
     custom_rules: list[CustomRuleIn] = Field(default_factory=list)
+    session_id: str | None = None
+    store_vault: bool = False
 
 
 class EntityOut(BaseModel):
