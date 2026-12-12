@@ -34,6 +34,12 @@ function riskTone(band) {
   return 'var(--text-faint)'
 }
 
+function formatRiskBand(band) {
+  if (!band) return 'No input'
+  const lower = String(band).toLowerCase()
+  return lower.charAt(0).toUpperCase() + lower.slice(1)
+}
+
 export default function Header({
   mode,
   onModeChange,
@@ -88,12 +94,9 @@ export default function Header({
   const hasRisk = risk && risk.score !== undefined && risk.score !== null
   const resolvedSecrets = hasRisk ? stats?.unique ?? 0 : 0
   const severityColor = hasRisk ? riskTone(risk.band) : 'var(--text-faint)'
-  const severityWidth = hasRisk
-    ? `${Math.max(risk.score > 0 ? 6 : 0, Math.min(100, risk.score))}%`
-    : '0%'
   const riskTooltip = hasRisk
-    ? `Risk score: ${risk.score}/100${risk.verdict ? ` · ${risk.verdict}` : ''}`
-    : 'Risk score: --/100'
+    ? `Risk score ${risk.score}/100`
+    : 'Risk score --/100'
 
   return (
     <header className="h-12 border-b border-line bg-surface shrink-0 z-40">
@@ -117,7 +120,7 @@ export default function Header({
           </p>
         </div>
 
-        <div className="flex items-center gap-4 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           <div ref={modelRef} className="relative">
             <button
               type="button"
@@ -165,45 +168,51 @@ export default function Header({
             title={riskTooltip}
             aria-label={
               hasRisk
-                ? `Risk ${risk.band}, ${resolvedSecrets} secrets, score ${risk.score} of 100`
+                ? `Risk ${formatRiskBand(risk.band)}, ${resolvedSecrets} secrets, score ${risk.score} of 100`
                 : 'Risk pending'
             }
-            className="flex flex-col min-w-[128px] select-none"
+            className="flex items-center gap-2 select-none whitespace-nowrap"
           >
-            <div className="flex items-center gap-1.5 text-xs font-sans font-medium leading-none">
-              <span
-                className="w-1.5 h-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: severityColor }}
-                aria-hidden="true"
-              />
-              <span className="text-[var(--text)] tabular-nums whitespace-nowrap">
-                {hasRisk
-                  ? `${risk.band} · ${resolvedSecrets} ${
-                      resolvedSecrets === 1 ? 'secret' : 'secrets'
-                    }`
-                  : 'NO INPUT'}
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: severityColor }}
+              aria-hidden="true"
+            />
+            {hasRisk ? (
+              <span className="flex items-baseline gap-1.5 text-xs font-sans">
+                <span
+                  className="font-semibold"
+                  style={{ color: severityColor }}
+                >
+                  {formatRiskBand(risk.band)}
+                </span>
+                <span className="text-[var(--text-muted)] tabular-nums">
+                  {`${resolvedSecrets} ${
+                    resolvedSecrets === 1 ? 'secret' : 'secrets'
+                  }`}
+                </span>
               </span>
-            </div>
-            <div className="mt-1.5 w-full h-[3px] rounded-[2px] bg-[var(--border)] overflow-hidden">
-              <div
-                className="h-full transition-all duration-150"
-                style={{
-                  width: severityWidth,
-                  backgroundColor: severityColor
-                }}
-              />
-            </div>
+            ) : (
+              <span className="text-xs font-sans text-[var(--text-muted)]">
+                No input
+              </span>
+            )}
           </div>
+
+          <span
+            className="h-4 w-px bg-[var(--border)] shrink-0"
+            aria-hidden="true"
+          />
 
           <button
             type="button"
             aria-pressed={presentationMode}
             onClick={onTogglePresentation}
             title="Toggle presentation mode (Shift+P)"
-            className={`inline-flex items-center px-2.5 py-1.5 rounded-[6px] text-xs font-sans font-medium transition-colors duration-150 cursor-pointer ${
+            className={`h-7 inline-flex items-center px-2.5 rounded-[6px] border text-xs font-sans font-medium transition-colors duration-150 cursor-pointer ${
               presentationMode
-                ? 'bg-[var(--amber-bg)] text-[var(--amber)] border border-[var(--amber)]/50'
-                : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--panel-raised)]'
+                ? 'bg-[var(--amber-bg)] text-[var(--amber)] border-[var(--amber)]/50'
+                : 'border-[var(--border)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--panel-raised)] hover:border-[var(--border-strong)]'
             }`}
           >
             Presentation
@@ -215,10 +224,10 @@ export default function Header({
                 type="button"
                 onClick={onVerifyFirewall}
                 disabled={selfTestLoading}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] bg-transparent hover:bg-[var(--panel-raised)] text-xs font-sans font-medium text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-50 transition-colors duration-150 cursor-pointer"
+                className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-[6px] border border-[var(--border)] bg-transparent hover:bg-[var(--panel-raised)] hover:border-[var(--border-strong)] text-xs font-sans font-medium text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-50 transition-colors duration-150 cursor-pointer"
               >
                 {selfTestLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Self-Test</span>
+                <span>Self-test</span>
               </button>
 
               <div ref={settingsRef} className="relative">

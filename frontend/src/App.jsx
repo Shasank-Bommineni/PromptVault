@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { AlertOctagon, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { AlertOctagon, ArrowLeft, ArrowRight, RefreshCw } from 'lucide-react'
 import AuditLog from './components/AuditLog.jsx'
 import { EntityLinkProvider } from './components/EntityLinkContext.jsx'
 import Header from './components/Header.jsx'
@@ -13,19 +13,17 @@ import Toast from './components/Toast.jsx'
 import { useAnalyze } from './hooks/useAnalyze.js'
 import { getStats } from './lib/stats.js'
 
-function PanelConnector({ label, direction = 'right' }) {
-  const Icon = direction === 'left' ? ChevronLeft : ChevronRight
+function PanelConnector({ tooltip, direction = 'right' }) {
+  const Icon = direction === 'left' ? ArrowLeft : ArrowRight
   return (
     <div
-      aria-hidden="true"
-      className="h-6 xl:h-auto xl:w-6 flex xl:flex-col items-center justify-center gap-1.5 select-none"
+      title={tooltip}
+      aria-label={tooltip}
+      className="h-8 xl:h-auto xl:w-8 flex items-center justify-center select-none"
     >
-      <span className="h-px flex-1 xl:h-auto xl:w-px xl:flex-1 bg-[var(--border)]" />
-      <div className="flex xl:flex-col items-center gap-0.5 text-[10px] leading-none text-[var(--text-muted)] whitespace-nowrap">
-        <Icon className="w-3 h-3 shrink-0" />
-        <span>{label}</span>
+      <div className="w-6 h-6 rounded-full border border-[var(--border-strong)] bg-surface flex items-center justify-center">
+        <Icon className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
       </div>
-      <span className="h-px flex-1 xl:h-auto xl:w-px xl:flex-1 bg-[var(--border)]" />
     </div>
   )
 }
@@ -211,7 +209,7 @@ export default function App() {
           composedLocal={composedLocal}
           occurrencesByPlaceholder={stats.occurrencesByPlaceholder}
         >
-          <div className="h-full min-h-0 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] gap-3">
+          <div className="h-full min-h-0 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_32px_minmax(0,1fr)_32px_minmax(0,1fr)] gap-3">
             <RawInputPanel
               text={text}
               onTextChange={setText}
@@ -238,7 +236,10 @@ export default function App() {
               stats={stats}
             />
 
-            <PanelConnector label="mask →" direction="right" />
+            <PanelConnector
+              tooltip="Secrets masked before sending"
+              direction="right"
+            />
 
             <SanitizedPanel
               sanitizeResult={sanitizeResult}
@@ -251,7 +252,10 @@ export default function App() {
               analyzeResultSeq={analyzeResultSeq}
             />
 
-            <PanelConnector label="← restore" direction="left" />
+            <PanelConnector
+              tooltip="Placeholders restored locally"
+              direction="left"
+            />
 
             <ResponsePanel
               analyzeResult={analyzeResult}
