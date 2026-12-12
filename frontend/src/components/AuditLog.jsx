@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, Download, RefreshCw } from 'lucide-react'
 import { formatTime } from '../lib/format.js'
 
@@ -11,6 +11,30 @@ export default function AuditLog({
 }) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const purgeContainerRef = useRef(null)
+
+  useEffect(() => {
+    if (!confirming) return undefined
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setConfirming(false)
+      }
+    }
+    const handlePointerDown = (e) => {
+      if (
+        purgeContainerRef.current &&
+        !purgeContainerRef.current.contains(e.target)
+      ) {
+        setConfirming(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('mousedown', handlePointerDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('mousedown', handlePointerDown)
+    }
+  }, [confirming])
 
   const handleToggle = () => {
     const next = !open
@@ -21,12 +45,16 @@ export default function AuditLog({
   }
 
   return (
-    <section className="mt-4 bg-surface border border-line rounded-lg overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-raised/50">
+    <section className="mt-4 bg-surface border border-line rounded-lg">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-raised/50 ${
+          open ? 'rounded-t-lg' : 'rounded-lg'
+        }`}
+      >
         <button
           type="button"
           onClick={handleToggle}
-          className="flex items-center gap-2 text-left cursor-pointer"
+          className="flex items-center gap-2 text-left cursor-pointer rounded"
           aria-expanded={open}
         >
           {open ? (
@@ -67,40 +95,53 @@ export default function AuditLog({
             <span>Export MD</span>
           </button>
 
-          {confirming ? (
-            <div className="inline-flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirming(false)
-                  onPurge?.()
-                }}
-                className="px-2.5 py-1 rounded-md bg-coral text-ground text-xs font-semibold cursor-pointer"
-              >
-                Confirm
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                className="px-2 py-1 rounded-md border border-line text-xs text-muted hover:text-ink cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
+          <div ref={purgeContainerRef} className="relative">
             <button
               type="button"
-              onClick={() => setConfirming(true)}
+              aria-expanded={confirming}
+              aria-haspopup="dialog"
+              onClick={() => setConfirming((prev) => !prev)}
               className="px-2.5 py-1 rounded-md border border-coral/40 text-coral hover:bg-coralTint text-xs font-medium transition-colors duration-150 cursor-pointer"
             >
               Purge
             </button>
-          )}
+
+            {confirming && (
+              <div
+                role="alertdialog"
+                aria-label="Confirm vault purge"
+                className="absolute right-0 bottom-full mb-2 z-50 w-64 rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-3 shadow-[0_1px_0_rgba(0,0,0,0.4)]"
+              >
+                <p className="text-xs font-medium text-[var(--text)] mb-2.5">
+                  Wipe vault and clear all panels?
+                </p>
+                <div className="flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(false)}
+                    className="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirming(false)
+                      onPurge?.()
+                    }}
+                    className="px-2.5 py-1 rounded-md bg-[var(--red)] text-[#0D0E10] text-xs font-semibold hover:opacity-90 transition-opacity duration-150 cursor-pointer"
+                  >
+                    Purge
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {open && (
-        <div className="border-t border-line max-h-[300px] overflow-y-auto bg-well">
+        <div className="border-t border-line max-h-[300px] overflow-y-auto overflow-x-hidden bg-well rounded-b-lg">
           {rows.length === 0 ? (
             <div className="px-4 py-6 text-center text-xs text-dim font-mono">
               No audit events recorded.

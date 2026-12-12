@@ -259,7 +259,7 @@ export default function ResponsePanel({
               value={externalText}
               onChange={(e) => setExternalText(e.target.value)}
               placeholder="Paste output containing session tags or decoys..."
-              className="w-full whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 text-[var(--text)] placeholder:text-dim resize-y overflow-y-auto overflow-x-hidden focus:outline-none focus:border-accent"
+              className="w-full whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 text-[var(--text)] placeholder:text-dim resize-y overflow-y-auto overflow-x-hidden"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">

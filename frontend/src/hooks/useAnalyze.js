@@ -488,18 +488,6 @@ export function useAnalyze() {
     [sessionId, addToast]
   )
 
-  const purge = useCallback(async () => {
-    try {
-      const res = await apiPurgeVault(sessionId)
-      setVaultStats({ entries: 0, age_seconds: 0, ttl_remaining: 0 })
-      setSessionEntities([])
-      await Promise.all([refreshAudit(), apiGetHealth().then(setHealth).catch(() => {})])
-      addToast(`Vault purged (${res.purged} destroyed)`, 'warn')
-    } catch (err) {
-      addToast(err?.message || 'Failed to purge vault', 'error')
-    }
-  }, [sessionId, refreshAudit, addToast])
-
   const clearInput = useCallback(() => {
     skipNextDebounceRef.current = true
     setText('')
@@ -510,6 +498,19 @@ export function useAnalyze() {
     setAnalyzeResult(null)
     setError(null)
   }, [])
+
+  const purge = useCallback(async () => {
+    try {
+      const res = await apiPurgeVault(sessionId)
+      setVaultStats({ entries: 0, age_seconds: 0, ttl_remaining: 0 })
+      setSessionEntities([])
+      clearInput()
+      await Promise.all([refreshAudit(), apiGetHealth().then(setHealth).catch(() => {})])
+      addToast(`Vault purged (${res.purged} destroyed)`, 'warn')
+    } catch (err) {
+      addToast(err?.message || 'Failed to purge vault', 'error')
+    }
+  }, [sessionId, clearInput, refreshAudit, addToast])
 
   return {
     mode,

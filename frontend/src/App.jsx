@@ -85,7 +85,6 @@ export default function App() {
         loading={loading}
         selfTestLoading={selfTestLoading}
         onVerifyFirewall={handleOpenSecurityProof}
-        onPurge={purge}
       />
 
       {backendOffline && (

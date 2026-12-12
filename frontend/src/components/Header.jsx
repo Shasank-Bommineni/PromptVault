@@ -12,8 +12,7 @@ export default function Header({
   risk,
   loading,
   selfTestLoading,
-  onVerifyFirewall,
-  onPurge
+  onVerifyFirewall
 }) {
   const isOnline = health?.status === 'ok'
   const isDemo = health ? Boolean(health.demo_mode) : true
@@ -92,14 +91,6 @@ export default function Header({
           >
             {selfTestLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>Self-Test</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onPurge}
-            className="px-2.5 py-1 rounded-md border border-coral/40 text-coral hover:bg-coralTint text-xs font-medium transition-colors duration-150 cursor-pointer"
-          >
-            Purge
           </button>
         </div>
       </div>

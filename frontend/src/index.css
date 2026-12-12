@@ -5,8 +5,10 @@
 :root {
   --panel-raised: #1a1c20;
   --border: #26282d;
+  --border-strong: #34373d;
   --text: #e8e6e1;
-  --text-muted: #9a9ca3;
+  --text-muted: #a4a6ae;
+  --text-faint: #9c9ea6;
   --amber: #f0b547;
   --amber-bg: rgba(240, 181, 71, 0.14);
   --green: #4fbf8b;
@@ -27,6 +29,26 @@
     background-color: #6b5b7b;
     color: #f3f2f5;
   }
+
+  input::placeholder,
+  textarea::placeholder {
+    opacity: 1;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+}
+
+.pv-editor-wrap:has(textarea:focus-visible) {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
 }
 
 ::-webkit-scrollbar {
@@ -35,20 +57,25 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #1e1e21;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3e3e44;
+  background: var(--border-strong);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #54545c;
+  background: #484c54;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .input-highlight-backdrop::-webkit-scrollbar-track,
-.input-highlight-backdrop::-webkit-scrollbar-thumb {
+.input-highlight-backdrop::-webkit-scrollbar-thumb,
+.input-highlight-backdrop::-webkit-scrollbar-corner {
   background: transparent;
 }
 

@@ -32,10 +32,9 @@ const PRESET_SHORT_LABELS = {
 
 const TASK_OPTIONS = [
   { value: 'explain', label: 'Explain' },
-  { value: 'fix_code', label: 'Fix Code' },
   { value: 'review', label: 'Review' },
   { value: 'summarize', label: 'Summarize' },
-  { value: 'custom', label: 'Custom' }
+  { value: 'fix_code', label: 'Debug' }
 ]
 
 function getInputSecretSpans(text, instruction, detectedEntities, sanitizeSnapshot) {
@@ -449,25 +448,38 @@ export default function RawInputPanel({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <select
+      <div className="space-y-2 mb-3">
+        <div
+          role="group"
           aria-label="Task"
-          value={task}
-          onChange={(e) => onTaskChange(e.target.value)}
-          className="bg-well border border-line rounded-md px-2.5 py-1 text-xs text-ink focus:outline-none focus:border-accent"
+          className="inline-flex items-center p-0.5 rounded-md bg-well border border-line"
         >
-          {TASK_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+          {TASK_OPTIONS.map((opt) => {
+            const active = task === opt.value
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onTaskChange(opt.value)}
+                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors duration-150 cursor-pointer ${
+                  active
+                    ? 'bg-raised text-[var(--text)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
+        </div>
+
         <input
           type="text"
           value={instruction}
           onChange={(e) => onInstructionChange(e.target.value)}
-          placeholder="Instruction (optional)"
-          className="flex-1 min-w-[160px] bg-well border border-line rounded-md px-2.5 py-1 text-xs text-ink placeholder:text-dim focus:outline-none focus:border-accent"
+          placeholder="Optional: tell the model what to do"
+          className="w-full bg-well border border-line rounded-md px-2.5 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--text-muted)]"
         />
       </div>
 
@@ -498,10 +510,8 @@ export default function RawInputPanel({
         )}
 
         <div
-          className={`relative flex-1 flex flex-col min-h-0 rounded-md overflow-hidden bg-well border ${
-            isDragging
-              ? 'border-accent'
-              : 'border-line focus-within:border-accent'
+          className={`pv-editor-wrap relative flex-1 flex flex-col min-h-0 rounded-md overflow-hidden bg-well border ${
+            isDragging ? 'border-accent' : 'border-line'
           }`}
         >
           <div
@@ -613,7 +623,7 @@ export default function RawInputPanel({
                         ? 'custom-rule-error'
                         : undefined
                     }
-                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 font-mono text-xs text-ink placeholder:text-dim focus:outline-none focus:border-accent"
+                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 font-mono text-xs text-ink placeholder:text-dim"
                   />
                 </div>
 
@@ -628,7 +638,7 @@ export default function RawInputPanel({
                     id="custom-rule-category"
                     value={ruleCategory}
                     onChange={(e) => setRuleCategory(e.target.value)}
-                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 text-xs text-ink focus:outline-none focus:border-accent"
+                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 text-xs text-ink"
                   >
                     {RULE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -672,7 +682,7 @@ export default function RawInputPanel({
                         ? 'custom-rule-error'
                         : undefined
                     }
-                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 font-mono text-xs text-ink placeholder:text-dim focus:outline-none focus:border-accent"
+                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 font-mono text-xs text-ink placeholder:text-dim"
                   />
                 </div>
 
