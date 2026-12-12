@@ -2,7 +2,7 @@ import React from 'react'
 import { Copy, Download } from 'lucide-react'
 import Panel from './Panel.jsx'
 import PlaceholderChip from './PlaceholderChip.jsx'
-import { bytes, split, splitByTerms, truncateHash } from '../lib/highlight.js'
+import { bytes, split, splitByTerms } from '../lib/highlight.js'
 
 const CATEGORY_BADGES = {
   secret: 'bg-coralTint text-coral border-coral/35',
@@ -307,26 +307,47 @@ export default function SanitizedPanel({
         </div>
       }
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
-          <span className="text-dim">
-            {truncateHash(sanitizeResult?.payload_sha256, 16)}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+          {sanitizeResult?.payload_sha256 ? (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(sanitizeResult.payload_sha256)
+                  onNotify?.('Integrity hash copied', 'success')
+                } catch {
+                  onNotify?.('Unable to copy', 'warn')
+                }
+              }}
+              title={`SHA-256: ${sanitizeResult.payload_sha256}`}
+              className="font-sans text-xs text-dim hover:text-ink underline decoration-line underline-offset-2 transition-colors duration-150 cursor-pointer"
+            >
+              Integrity hash
+            </button>
+          ) : (
+            <span
+              title="SHA-256 unavailable until sanitized"
+              className="font-sans text-xs text-dim"
+            >
+              Integrity hash
+            </span>
+          )}
 
           {sanitizeResult ? (
             leakPassed ? (
-              <span className="text-sage font-medium">
+              <span className="font-mono text-sage font-medium">
                 {`Leak Guard: Pass (${scanned}/${scanned})`}
               </span>
             ) : (
-              <span className="text-coral font-medium">
+              <span className="font-mono text-coral font-medium">
                 Leak Guard: Tripped
               </span>
             )
           ) : (
-            <span className="text-dim">Leak Guard: Idle</span>
+            <span className="font-mono text-dim">Leak Guard: Idle</span>
           )}
 
-          <span className="text-dim">{payloadBytes}</span>
+          <span className="font-mono text-dim">{payloadBytes}</span>
         </div>
       }
     >

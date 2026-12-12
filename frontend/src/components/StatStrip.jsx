@@ -1,7 +1,6 @@
 import React from 'react'
 import { Code2, FileDown } from 'lucide-react'
-import { formatDuration, formatPercent } from '../lib/format.js'
-import { truncateHash } from '../lib/highlight.js'
+import { formatDuration } from '../lib/format.js'
 
 export default function StatStrip({
   sanitizeResult,
@@ -9,11 +8,15 @@ export default function StatStrip({
   onViewOutboundJson,
   onExportCertificate
 }) {
-  const totalEntities = sanitizeResult?.risk?.total_entities ?? 0
-  const maskedRatio = formatPercent(sanitizeResult?.risk?.masked_char_ratio ?? 0)
+  const entities = sanitizeResult?.entities || []
+  const uniqueMasked = new Set(
+    entities.map((e) => e.placeholder).filter(Boolean)
+  ).size
+  const matchedRules = new Set(
+    entities.map((e) => e.detector).filter(Boolean)
+  ).size
   const vaultEntries = vaultStats?.entries ?? 0
   const ttlRemaining = vaultStats?.ttl_remaining ?? 0
-  const hash16 = truncateHash(sanitizeResult?.payload_sha256, 16)
   const complianceFrameworks =
     sanitizeResult?.risk?.compliance_frameworks || []
 
@@ -24,21 +27,23 @@ export default function StatStrip({
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono tabular-nums">
         <span className="text-muted">
-          Masked <strong className="text-ink font-semibold">{totalEntities}</strong>
+          Masked <strong className="text-ink font-semibold">{uniqueMasked}</strong>
         </span>
         <span className="text-muted">
           Raw leaked <strong className="text-sage font-semibold">0</strong>
         </span>
         <span className="text-muted">
-          Coverage <strong className="text-ink font-semibold">{maskedRatio}</strong>
+          Detection rules matched:{' '}
+          <strong className="text-ink font-semibold">{matchedRules}</strong>
         </span>
         <span className="text-muted">
           Vault <strong className="text-accent font-semibold">{vaultEntries}</strong>
-          {vaultEntries > 0 && (
-            <span className="text-dim ml-1.5">{`(${formatDuration(ttlRemaining)})`}</span>
-          )}
         </span>
-        <span className="text-dim">{`SHA-256 ${hash16}`}</span>
+        {vaultEntries > 0 && (
+          <span className="text-dim">
+            {`Vault auto-clears in ${formatDuration(ttlRemaining)}`}
+          </span>
+        )}
 
         {complianceFrameworks.length > 0 && (
           <div
