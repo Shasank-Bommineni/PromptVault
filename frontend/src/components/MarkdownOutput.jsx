@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import PlaceholderChip from './PlaceholderChip.jsx'
 import { renderMarkdownFragment } from '../lib/markdown.js'
@@ -120,16 +120,21 @@ export default function MarkdownOutput({
   entities,
   placeholderToOriginal,
   restoreFlashing = false,
+  onRenderedStats,
   onNotify
 }) {
-  const rendered = useMemo(() => {
-    const fragment = renderMarkdownFragment(rawMarkdown, {
+  const { rendered, replacedCount, uniqueReplacedCount } = useMemo(() => {
+    const result = renderMarkdownFragment(rawMarkdown, {
       viewMode,
       isShadowTwin,
       entities,
       placeholderToOriginal
     })
-    return domNodeToReact(fragment, 'md', onNotify, restoreFlashing)
+    return {
+      rendered: domNodeToReact(result.fragment, 'md', onNotify, restoreFlashing),
+      replacedCount: result.replacedCount,
+      uniqueReplacedCount: result.uniqueReplacedCount
+    }
   }, [
     rawMarkdown,
     viewMode,
@@ -139,6 +144,10 @@ export default function MarkdownOutput({
     restoreFlashing,
     onNotify
   ])
+
+  useEffect(() => {
+    onRenderedStats?.({ replacedCount, uniqueReplacedCount })
+  }, [replacedCount, uniqueReplacedCount, onRenderedStats])
 
   return <div className="pv-markdown">{rendered}</div>
 }

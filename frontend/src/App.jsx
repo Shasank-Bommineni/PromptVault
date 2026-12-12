@@ -86,6 +86,13 @@ export default function App() {
   const [outboundDrawerOpen, setOutboundDrawerOpen] = useState(false)
   const [auditModalOpen, setAuditModalOpen] = useState(false)
   const [presentationMode, setPresentationMode] = useState(false)
+  const [renderedStats, setRenderedStats] = useState(null)
+
+  useEffect(() => {
+    if (!analyzeResult) {
+      setRenderedStats(null)
+    }
+  }, [analyzeResult])
 
   useEffect(() => {
     const root = document.documentElement
@@ -145,8 +152,8 @@ export default function App() {
   }
 
   const stats = useMemo(
-    () => getStats(sanitizeResult, analyzeResult, vaultStats),
-    [sanitizeResult, analyzeResult, vaultStats]
+    () => getStats(sanitizeResult, analyzeResult, vaultStats, renderedStats),
+    [sanitizeResult, analyzeResult, vaultStats, renderedStats]
   )
 
   const composedLocal = instruction?.trim()
@@ -257,6 +264,7 @@ export default function App() {
               onRehydrateExternal={rehydrateExternal}
               sessionEntities={sessionEntities}
               stats={stats}
+              onRenderedStats={setRenderedStats}
             />
           </div>
         </EntityLinkProvider>

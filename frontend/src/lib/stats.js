@@ -5,7 +5,12 @@ import { splitByTerms } from './highlight.js'
  * - matches: total detected entity occurrences
  * - unique: distinct original values (= vault size)
  */
-export function getStats(sanitizeResult, analyzeResult, vaultStats) {
+export function getStats(
+  sanitizeResult,
+  analyzeResult,
+  vaultStats,
+  renderedStats = null
+) {
   const entities = sanitizeResult?.entities || analyzeResult?.entities || []
   const matches = entities.length
 
@@ -35,10 +40,20 @@ export function getStats(sanitizeResult, analyzeResult, vaultStats) {
   const uniqueEntities = Array.from(uniqueMap.values())
   const unique = uniqueEntities.length
 
-  const restoredTotal = analyzeResult?.rehydration?.replaced ?? 0
-  let restoredUnique = 0
+  const restoredTotal =
+    renderedStats && typeof renderedStats.replacedCount === 'number'
+      ? renderedStats.replacedCount
+      : analyzeResult?.rehydration?.replaced ?? 0
+  let restoredUnique =
+    renderedStats && typeof renderedStats.uniqueReplacedCount === 'number'
+      ? renderedStats.uniqueReplacedCount
+      : 0
 
-  if (analyzeResult && restoredTotal > 0) {
+  if (
+    !(renderedStats && typeof renderedStats.uniqueReplacedCount === 'number') &&
+    analyzeResult &&
+    restoredTotal > 0
+  ) {
     const raw = analyzeResult.raw_response_text || ''
     const isShadowTwin = analyzeResult.masking_mode === 'SHADOW_TWIN'
     const analyzePlaceholders = Array.from(

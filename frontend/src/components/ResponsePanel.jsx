@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Copy,
@@ -23,15 +23,23 @@ export default function ResponsePanel({
   onNotify,
   onRehydrateExternal,
   sessionEntities = [],
-  stats
+  stats,
+  onRenderedStats
 }) {
   const reducedMotion = useReducedMotion()
+  const outputScrollRef = useRef(null)
   const [rehydrateOpen, setRehydrateOpen] = useState(false)
   const [externalText, setExternalText] = useState('')
   const [rehydrating, setRehydrating] = useState(false)
   const [rehydrateResult, setRehydrateResult] = useState(null)
   const [streamedMarkdown, setStreamedMarkdown] = useState('')
   const [restoreFlashing, setRestoreFlashing] = useState(false)
+
+  useEffect(() => {
+    if (outputScrollRef.current) {
+      outputScrollRef.current.scrollTop = 0
+    }
+  }, [analyzeResultSeq])
 
   useEffect(() => {
     if (!rehydrateOpen) return undefined
@@ -227,6 +235,7 @@ export default function ResponsePanel({
 
     return (
       <div
+        ref={outputScrollRef}
         id="output-tabpanel"
         role="tabpanel"
         aria-labelledby={activeTabId}
@@ -244,6 +253,7 @@ export default function ResponsePanel({
           entities={entities}
           placeholderToOriginal={placeholderToOriginal}
           restoreFlashing={restoreFlashing}
+          onRenderedStats={onRenderedStats}
           onNotify={onNotify}
         />
       </div>
@@ -318,16 +328,22 @@ export default function ResponsePanel({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
           <div className="flex items-center gap-3 font-mono">
             {analyzeResult ? (
-              <>
-                <span className="text-muted">
-                  {`${restoredTotal} ${
-                    restoredTotal === 1 ? 'placeholder' : 'placeholders'
-                  } restored (${uniqueRestored} unique)`}
+              restoredTotal === 0 ? (
+                <span className="font-sans text-[var(--text-muted)]">
+                  The response contained no placeholders
                 </span>
-                <span className="text-sage font-medium">
-                  0 real bytes leaked
-                </span>
-              </>
+              ) : (
+                <>
+                  <span className="text-muted">
+                    {`${restoredTotal} ${
+                      restoredTotal === 1 ? 'placeholder' : 'placeholders'
+                    } restored (${uniqueRestored} unique)`}
+                  </span>
+                  <span className="text-sage font-medium">
+                    0 real bytes leaked
+                  </span>
+                </>
+              )
             ) : (
               <span className="text-dim">Idle</span>
             )}

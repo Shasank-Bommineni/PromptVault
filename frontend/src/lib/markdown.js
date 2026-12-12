@@ -79,9 +79,113 @@ export function buildPlaceholderRestoreMap(
   return map
 }
 
+function findTextPosition(entries, offset) {
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i]
+    if (offset >= entry.start && offset <= entry.end) {
+      return { node: entry.node, offset: offset - entry.start }
+    }
+  }
+  const last = entries[entries.length - 1]
+  return { node: last.node, offset: last.node.nodeValue.length }
+}
+
+function replacePlaceholdersInContainer(
+  container,
+  { placeholders, entityLookup, isShadowTwin, viewMode, placeholderToOriginal }
+) {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+  const entries = []
+  let fullText = ''
+  let node = walker.nextNode()
+  while (node) {
+    const len = node.nodeValue ? node.nodeValue.length : 0
+    if (len > 0) {
+      entries.push({
+        node,
+        start: fullText.length,
+        end: fullText.length + len
+      })
+      fullText += node.nodeValue
+    }
+    node = walker.nextNode()
+  }
+
+  if (!fullText || entries.length === 0) {
+    return { replacedCount: 0, uniqueIds: new Set() }
+  }
+
+  const segments =
+    placeholders.length > 0
+      ? splitByTerms(fullText, placeholders)
+      : !isShadowTwin
+        ? split(fullText)
+        : [{ type: 'text', value: fullText }]
+
+  const matches = []
+  let cursor = 0
+  for (const seg of segments) {
+    const len = seg.value.length
+    if (seg.type === 'match' || seg.type === 'placeholder') {
+      matches.push({
+        value: seg.value,
+        start: cursor,
+        end: cursor + len
+      })
+    }
+    cursor += len
+  }
+
+  if (matches.length === 0) {
+    return { replacedCount: 0, uniqueIds: new Set() }
+  }
+
+  let replacedCount = 0
+  const uniqueIds = new Set()
+
+  // Apply replacements in reverse document order so earlier offsets stay valid,
+  // supporting both single-text-node matches and matches split across inline nodes.
+  for (let i = matches.length - 1; i >= 0; i -= 1) {
+    const m = matches[i]
+    const ent = entityLookup.get(m.value)
+    const entityId = ent?.placeholder ?? m.value
+
+    let markText = m.value
+    let markVariant = isShadowTwin ? 'decoy' : 'tag'
+
+    if (viewMode === 'restored') {
+      const restoredValue = placeholderToOriginal.get(m.value)
+      if (!restoredValue) continue
+      markText = restoredValue
+      markVariant = 'restored'
+    }
+
+    const mark = document.createElement('mark')
+    mark.setAttribute('data-entity-id', entityId)
+    mark.setAttribute('data-type', ent?.entity_type || 'ENTITY')
+    mark.setAttribute('data-variant', markVariant)
+    mark.textContent = markText
+
+    const startPos = findTextPosition(entries, m.start)
+    const endPos = findTextPosition(entries, m.end)
+
+    const range = document.createRange()
+    range.setStart(startPos.node, startPos.offset)
+    range.setEnd(endPos.node, endPos.offset)
+    range.deleteContents()
+    range.insertNode(mark)
+
+    replacedCount += 1
+    uniqueIds.add(entityId)
+  }
+
+  return { replacedCount, uniqueIds }
+}
+
 /**
  * Render markdown to a DOMPurify-sanitized DocumentFragment, then walk text nodes
- * to apply Masked (amber) or Restored (green) <mark> entity highlights.
+ * (including placeholders split across inline markdown nodes) to apply
+ * Masked (amber) or Restored (green) <mark> entity highlights.
  */
 export function renderMarkdownFragment(
   rawMarkdown,
@@ -92,11 +196,23 @@ export function renderMarkdownFragment(
     placeholderToOriginal = new Map()
   } = {}
 ) {
-  if (!rawMarkdown) return document.createDocumentFragment()
+  if (!rawMarkdown) {
+    return {
+      fragment: document.createDocumentFragment(),
+      replacedCount: 0,
+      uniqueReplacedCount: 0
+    }
+  }
 
   const dirtyHtml = md.parse(rawMarkdown)
   const fragment = DOMPurify.sanitize(String(dirtyHtml), PURIFY_CONFIG)
-  if (!fragment) return document.createDocumentFragment()
+  if (!fragment) {
+    return {
+      fragment: document.createDocumentFragment(),
+      replacedCount: 0,
+      uniqueReplacedCount: 0
+    }
+  }
 
   const entityLookup = new Map()
   const placeholders = []
@@ -126,64 +242,43 @@ export function renderMarkdownFragment(
     }
   }
 
-  // Walk text nodes AFTER markdown rendering and HTML sanitization.
-  const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT)
-  const textNodes = []
-  let current = walker.nextNode()
-  while (current) {
-    if (current.nodeValue) {
-      textNodes.push(current)
-    }
-    current = walker.nextNode()
-  }
-
-  for (const textNode of textNodes) {
-    const value = textNode.nodeValue
-    const segments =
-      placeholders.length > 0
-        ? splitByTerms(value, placeholders)
-        : !isShadowTwin
-          ? split(value)
-          : [{ type: 'text', value }]
-
-    const hasToken = segments.some(
-      (seg) => seg.type === 'match' || seg.type === 'placeholder'
-    )
-    if (!hasToken) continue
-
-    const replacement = document.createDocumentFragment()
-    for (const seg of segments) {
-      const isToken = seg.type === 'match' || seg.type === 'placeholder'
-      if (!isToken) {
-        replacement.appendChild(document.createTextNode(seg.value))
-        continue
-      }
-
-      const ent = entityLookup.get(seg.value)
-      if (viewMode === 'restored') {
-        const restoredValue = placeholderToOriginal.get(seg.value)
-        if (!restoredValue) {
-          replacement.appendChild(document.createTextNode(seg.value))
-          continue
-        }
-        const mark = document.createElement('mark')
-        mark.setAttribute('data-entity-id', ent?.placeholder ?? seg.value)
-        mark.setAttribute('data-type', ent?.entity_type || 'ENTITY')
-        mark.setAttribute('data-variant', 'restored')
-        mark.textContent = restoredValue
-        replacement.appendChild(mark)
-      } else {
-        const mark = document.createElement('mark')
-        mark.setAttribute('data-entity-id', ent?.placeholder ?? seg.value)
-        mark.setAttribute('data-type', ent?.entity_type || 'ENTITY')
-        mark.setAttribute('data-variant', isShadowTwin ? 'decoy' : 'tag')
-        mark.textContent = seg.value
-        replacement.appendChild(mark)
+  let replacedCount = 0
+  const uniqueIds = new Set()
+  const children = Array.from(fragment.childNodes)
+  for (const child of children) {
+    if (child.nodeType === Node.ELEMENT_NODE) {
+      const res = replacePlaceholdersInContainer(child, {
+        placeholders,
+        entityLookup,
+        isShadowTwin,
+        viewMode,
+        placeholderToOriginal
+      })
+      replacedCount += res.replacedCount
+      for (const id of res.uniqueIds) uniqueIds.add(id)
+    } else if (child.nodeType === Node.TEXT_NODE && child.nodeValue) {
+      const wrap = document.createElement('span')
+      wrap.appendChild(child.cloneNode(true))
+      const res = replacePlaceholdersInContainer(wrap, {
+        placeholders,
+        entityLookup,
+        isShadowTwin,
+        viewMode,
+        placeholderToOriginal
+      })
+      if (res.replacedCount > 0) {
+        const frag = document.createDocumentFragment()
+        while (wrap.firstChild) frag.appendChild(wrap.firstChild)
+        fragment.replaceChild(frag, child)
+        replacedCount += res.replacedCount
+        for (const id of res.uniqueIds) uniqueIds.add(id)
       }
     }
-
-    textNode.parentNode?.replaceChild(replacement, textNode)
   }
 
-  return fragment
+  return {
+    fragment,
+    replacedCount,
+    uniqueReplacedCount: uniqueIds.size
+  }
 }

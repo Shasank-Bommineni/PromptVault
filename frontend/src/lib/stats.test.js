@@ -92,9 +92,22 @@ test('getStats handles empty/idle state safely', () => {
   assert.equal(stats.vaultEntries, 0)
 })
 
+test('getStats uses renderedStats when provided from rendered Output', () => {
+  const { sanitizeResult, analyzeResult, vaultStats } = makeFixture()
+  const stats = getStats(sanitizeResult, analyzeResult, vaultStats, {
+    replacedCount: 14,
+    uniqueReplacedCount: 12
+  })
+  assert.equal(stats.restoredTotal, 14)
+  assert.equal(stats.restoredUnique, 12)
+})
+
 test('every UI component reads displayed counts from getStats()', () => {
   const appSrc = fs.readFileSync(path.join(srcDir, 'App.jsx'), 'utf8')
-  assert.match(appSrc, /getStats\(sanitizeResult,\s*analyzeResult,\s*vaultStats\)/)
+  assert.match(
+    appSrc,
+    /getStats\(sanitizeResult,\s*analyzeResult,\s*vaultStats,\s*renderedStats\)/
+  )
 
   const headerSrc = fs.readFileSync(
     path.join(srcDir, 'components', 'Header.jsx'),

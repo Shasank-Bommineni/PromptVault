@@ -437,6 +437,7 @@ export function useAnalyze() {
       })
       setSanitizeSnapshot({ text, instruction })
       setAnalyzeResult(res)
+      setViewMode('restored')
       setAnalyzeResultSeq((n) => n + 1)
       if (Array.isArray(res.entities) && res.entities.length > 0) {
         setSessionEntities((prev) => {
