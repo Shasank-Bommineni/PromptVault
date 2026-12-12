@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import {
   AlertTriangle,
   ChevronDown,
@@ -7,9 +7,11 @@ import {
   Loader2,
   RotateCcw
 } from 'lucide-react'
+import MarkdownOutput from './MarkdownOutput.jsx'
 import Panel from './Panel.jsx'
 import PlaceholderChip from './PlaceholderChip.jsx'
-import { split, splitByTerms, splitRestoredOutput } from '../lib/highlight.js'
+import { splitRestoredOutput } from '../lib/highlight.js'
+import { buildPlaceholderRestoreMap } from '../lib/markdown.js'
 
 export default function ResponsePanel({
   analyzeResult,
@@ -33,12 +35,26 @@ export default function ResponsePanel({
     : undefined
 
   const isShadowTwin = analyzeResult?.masking_mode === 'SHADOW_TWIN'
-  const entities = analyzeResult?.entities || []
-  const entityLookup = new Map(entities.map((e) => [e.placeholder, e]))
+  const entities = useMemo(
+    () => analyzeResult?.entities || [],
+    [analyzeResult]
+  )
 
   const composedLocal = instruction?.trim()
     ? `${instruction.trim()}\n\n${rawText}`
     : rawText
+
+  const placeholderToOriginal = useMemo(
+    () =>
+      buildPlaceholderRestoreMap(
+        analyzeResult?.raw_response_text,
+        analyzeResult?.restored_response_text,
+        entities,
+        composedLocal
+      ),
+    [analyzeResult, entities, composedLocal]
+  )
+
   const restoredTerms = []
   const restoredMeta = new Map()
   if (analyzeResult && composedLocal) {
@@ -119,59 +135,17 @@ export default function ResponsePanel({
       )
     }
 
-    if (viewMode === 'raw') {
-      const segments = isShadowTwin
-        ? splitByTerms(
-            analyzeResult.raw_response_text,
-            entities.map((e) => e.placeholder)
-          )
-        : split(analyzeResult.raw_response_text)
-
-      return (
-        <pre className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]">
-          {segments.map((seg, idx) => {
-            const isToken = seg.type === 'placeholder' || seg.type === 'match'
-            if (!isToken) {
-              return <React.Fragment key={idx}>{seg.value}</React.Fragment>
-            }
-            const ent = entityLookup.get(seg.value)
-            return (
-              <PlaceholderChip
-                key={idx}
-                value={seg.value}
-                entityId={ent?.placeholder ?? seg.value}
-                entityType={ent?.entity_type}
-                variant={isShadowTwin ? 'decoy' : 'tag'}
-              />
-            )
-          })}
-        </pre>
-      )
-    }
-
-    const restoredSegments = splitByTerms(
-      analyzeResult.restored_response_text,
-      restoredTerms
-    )
-
     return (
-      <pre className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]">
-        {restoredSegments.map((seg, idx) => {
-          if (seg.type !== 'match') {
-            return <React.Fragment key={idx}>{seg.value}</React.Fragment>
-          }
-          const metaEntry = restoredMeta.get(seg.value)
-          return (
-            <PlaceholderChip
-              key={idx}
-              value={seg.value}
-              entityId={metaEntry?.entityId}
-              entityType={metaEntry?.entityType}
-              variant="restored"
-            />
-          )
-        })}
-      </pre>
+      <div className="flex-1 bg-well border border-line rounded-md p-3.5 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]">
+        <MarkdownOutput
+          rawMarkdown={analyzeResult.raw_response_text}
+          viewMode={viewMode}
+          isShadowTwin={isShadowTwin}
+          entities={entities}
+          placeholderToOriginal={placeholderToOriginal}
+          onNotify={onNotify}
+        />
+      </div>
     )
   }
 
