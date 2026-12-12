@@ -517,17 +517,33 @@ export default function RawInputPanel({
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
           </button>
+          <button
+            type="button"
+            onClick={() => setRulesOpen(true)}
+            aria-expanded={rulesOpen}
+            aria-haspopup="dialog"
+            title={`Custom rules (${customRules.length})`}
+            aria-label={`Custom rules (${customRules.length})`}
+            className={`w-7 h-7 inline-flex items-center justify-center rounded-md transition-colors duration-150 cursor-pointer ${
+              customRules.length > 0
+                ? 'bg-[var(--amber-bg)] text-[var(--amber)]'
+                : 'bg-transparent hover:bg-raised text-muted hover:text-ink'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+          </button>
         </div>
       }
       footer={
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 shrink-0">
             <span
+              title={`${charCount.toLocaleString()} / ${MAX_CHARS.toLocaleString()} characters`}
               className={`font-mono text-xs tabular-nums whitespace-nowrap ${
                 nearLimit ? 'text-accent font-semibold' : 'text-dim'
               }`}
             >
-              {`${charCount.toLocaleString()} / ${MAX_CHARS.toLocaleString()}`}
+              {`${charCount.toLocaleString()} / 50k`}
             </span>
             <button
               type="button"
@@ -537,16 +553,6 @@ export default function RawInputPanel({
             >
               <Eraser className="w-3.5 h-3.5" />
               <span>Clear</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setRulesOpen(true)}
-              aria-expanded={rulesOpen}
-              aria-haspopup="dialog"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border border-[var(--border)] bg-well hover:border-[var(--border-strong)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
-            >
-              <SlidersHorizontal className="w-3 h-3" />
-              <span>{`Rules (${customRules.length})`}</span>
             </button>
           </div>
 
@@ -566,7 +572,7 @@ export default function RawInputPanel({
               disabled={!canSubmit}
               aria-busy={loading}
               title="Sanitize & ask Gemini (Ctrl/Cmd+Enter)"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[var(--amber)] text-[#0D0E10] hover:opacity-90 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] bg-[var(--amber)] text-[#0D0E10] hover:opacity-90 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150 cursor-pointer whitespace-nowrap"
             >
               {loading ? (
                 <>

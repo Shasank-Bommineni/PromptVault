@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Loader2, LockKeyhole, Settings } from 'lucide-react'
+import { Loader2, LockKeyhole, Settings } from 'lucide-react'
 
 const DETECTION_OPTIONS = [
   {
@@ -35,7 +35,7 @@ function riskTone(band) {
 }
 
 function formatRiskBand(band) {
-  if (!band) return 'No input'
+  if (!band) return ''
   const lower = String(band).toLowerCase()
   return lower.charAt(0).toUpperCase() + lower.slice(1)
 }
@@ -45,7 +45,6 @@ export default function Header({
   onModeChange,
   maskingMode,
   onMaskingModeChange,
-  health,
   risk,
   stats,
   loading,
@@ -54,23 +53,17 @@ export default function Header({
   presentationMode = false,
   onTogglePresentation
 }) {
-  const [modelOpen, setModelOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const modelRef = useRef(null)
   const settingsRef = useRef(null)
 
   useEffect(() => {
-    if (!modelOpen && !settingsOpen) return undefined
+    if (!settingsOpen) return undefined
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setModelOpen(false)
         setSettingsOpen(false)
       }
     }
     const handlePointerDown = (e) => {
-      if (modelRef.current && !modelRef.current.contains(e.target)) {
-        setModelOpen(false)
-      }
       if (settingsRef.current && !settingsRef.current.contains(e.target)) {
         setSettingsOpen(false)
       }
@@ -81,25 +74,19 @@ export default function Header({
       window.removeEventListener('keydown', handleKeyDown)
       document.removeEventListener('mousedown', handlePointerDown)
     }
-  }, [modelOpen, settingsOpen])
+  }, [settingsOpen])
 
-  const isOnline = health?.status === 'ok'
-  const isDemo = health ? Boolean(health.demo_mode) : true
-  const modelName = health?.model || 'gemini-2.5-flash'
-  const modelLabel = !health ? 'Offline' : isDemo ? 'Demo' : modelName
-  const healthTooltip = isOnline
-    ? `Active model: ${isDemo ? 'Demo (local stub)' : modelName}`
-    : 'Backend offline: run start-backend.ps1'
-
-  const hasRisk = risk && risk.score !== undefined && risk.score !== null
+  const hasRisk =
+    risk &&
+    risk.score !== undefined &&
+    risk.score !== null &&
+    (stats?.unique ?? 0) > 0
   const resolvedSecrets = hasRisk ? stats?.unique ?? 0 : 0
   const severityColor = hasRisk ? riskTone(risk.band) : 'var(--text-faint)'
-  const riskTooltip = hasRisk
-    ? `Risk score ${risk.score}/100`
-    : 'Risk score --/100'
+  const riskTooltip = hasRisk ? `Risk score ${risk.score}/100` : ''
 
   return (
-    <header className="h-12 border-b border-line bg-surface shrink-0 z-40">
+    <header className="h-12 border-b border-[var(--border)] bg-[var(--panel)] shrink-0 z-40">
       <div
         className={`mx-auto h-full px-4 flex items-center justify-between gap-3 ${
           presentationMode ? 'max-w-none w-full' : 'max-w-[1920px]'
@@ -121,88 +108,39 @@ export default function Header({
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div ref={modelRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsOpen(false)
-                setModelOpen((prev) => !prev)
-              }}
-              aria-expanded={modelOpen}
-              aria-haspopup="dialog"
-              title={healthTooltip}
-              className="inline-flex items-center gap-1 px-1.5 py-1 rounded-[6px] bg-transparent hover:bg-[var(--panel-raised)] text-xs font-sans font-medium text-[var(--text)] transition-colors duration-150 cursor-pointer"
-            >
-              <span>{modelLabel}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            </button>
-
-            {modelOpen && (
+          {hasRisk && (
+            <>
               <div
-                role="dialog"
-                aria-label="Model details"
-                className="absolute right-0 top-full mt-2 z-50 w-64 rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-3 shadow-[0_1px_0_rgba(0,0,0,0.4)] space-y-1.5"
+                title={riskTooltip}
+                aria-label={`Risk ${formatRiskBand(risk.band)}, ${resolvedSecrets} secrets, score ${risk.score} of 100`}
+                className="flex items-center gap-2 select-none whitespace-nowrap"
               >
-                <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)]">
-                  Inference model
-                </div>
-                <div className="text-xs font-medium text-[var(--text)]">
-                  {isOnline
-                    ? isDemo
-                      ? 'Demo mode (local deterministic stub)'
-                      : modelName
-                    : 'Backend offline'}
-                </div>
-                <p className="text-xs text-[var(--text-muted)]">
-                  {isOnline
-                    ? isDemo
-                      ? 'Set GEMINI_API_KEY in backend/.env to enable live inference.'
-                      : 'Live Gemini inference configured on backend.'
-                    : 'Start backend with start-backend.ps1.'}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div
-            title={riskTooltip}
-            aria-label={
-              hasRisk
-                ? `Risk ${formatRiskBand(risk.band)}, ${resolvedSecrets} secrets, score ${risk.score} of 100`
-                : 'Risk pending'
-            }
-            className="flex items-center gap-2 select-none whitespace-nowrap"
-          >
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: severityColor }}
-              aria-hidden="true"
-            />
-            {hasRisk ? (
-              <span className="flex items-baseline gap-1.5 text-xs font-sans">
                 <span
-                  className="font-semibold"
-                  style={{ color: severityColor }}
-                >
-                  {formatRiskBand(risk.band)}
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: severityColor }}
+                  aria-hidden="true"
+                />
+                <span className="flex items-baseline gap-1.5 text-xs font-sans">
+                  <span
+                    className="font-semibold"
+                    style={{ color: severityColor }}
+                  >
+                    {formatRiskBand(risk.band)}
+                  </span>
+                  <span className="text-[var(--text-muted)] tabular-nums">
+                    {`${resolvedSecrets} ${
+                      resolvedSecrets === 1 ? 'secret' : 'secrets'
+                    }`}
+                  </span>
                 </span>
-                <span className="text-[var(--text-muted)] tabular-nums">
-                  {`${resolvedSecrets} ${
-                    resolvedSecrets === 1 ? 'secret' : 'secrets'
-                  }`}
-                </span>
-              </span>
-            ) : (
-              <span className="text-xs font-sans text-[var(--text-muted)]">
-                No input
-              </span>
-            )}
-          </div>
+              </div>
 
-          <span
-            className="h-4 w-px bg-[var(--border)] shrink-0"
-            aria-hidden="true"
-          />
+              <span
+                className="h-4 w-px bg-[var(--border)] shrink-0"
+                aria-hidden="true"
+              />
+            </>
+          )}
 
           <button
             type="button"
@@ -233,10 +171,7 @@ export default function Header({
               <div ref={settingsRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => {
-                    setModelOpen(false)
-                    setSettingsOpen((prev) => !prev)
-                  }}
+                  onClick={() => setSettingsOpen((prev) => !prev)}
                   aria-expanded={settingsOpen}
                   aria-haspopup="dialog"
                   aria-label="Settings"

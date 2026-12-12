@@ -4,27 +4,25 @@ export default {
   theme: {
     extend: {
       colors: {
-        ground: '#1E1E21',
-        surface: '#2B2B2E',
-        well: '#232326',
-        raised: '#343439',
-        plum: '#6B5B7B',
-        plumTint: '#3A3342',
-        accent: '#F2C14E',
-        accentTint: '#3B3424',
-        line: '#3E3E44',
-        lineStrong: '#54545C',
-        ink: '#F3F2F5',
-        muted: '#CCC9D4',
-        dim: '#A8A5B2',
-        sage: '#7BC99F',
-        sageTint: '#24342B',
-        coral: '#E87C7C',
-        coralTint: '#3B2628'
+        ground: '#0D0E10',
+        surface: '#141518',
+        well: '#0D0E10',
+        raised: '#1A1C20',
+        accent: '#F0B547',
+        accentTint: 'rgba(240, 181, 71, 0.14)',
+        line: '#26282D',
+        lineStrong: '#34373D',
+        ink: '#E8E6E1',
+        muted: '#A4A6AE',
+        dim: '#9C9EA6',
+        sage: '#4FBF8B',
+        sageTint: 'rgba(79, 191, 139, 0.14)',
+        coral: '#E5534B',
+        coralTint: 'rgba(229, 83, 75, 0.14)'
       },
       fontFamily: {
-        sans: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-        mono: ['ui-monospace', 'Cascadia Code', 'SF Mono', 'Consolas', 'monospace']
+        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'Cascadia Code', 'SF Mono', 'Consolas', 'monospace']
       }
     }
   },

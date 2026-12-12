@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  --bg: #0d0e10;
+  --panel: #141518;
   --panel-raised: #1a1c20;
   --border: #26282d;
   --border-strong: #34373d;
@@ -31,14 +33,14 @@ html[data-presentation='true'] {
   #root {
     height: 100dvh;
     overflow: hidden;
-    background-color: #1e1e21;
-    color: #f3f2f5;
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
 
   *::selection {
-    background-color: #6b5b7b;
-    color: #f3f2f5;
+    background-color: var(--amber-bg-active);
+    color: var(--text);
   }
 
   input::placeholder,

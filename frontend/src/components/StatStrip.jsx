@@ -9,7 +9,7 @@ function formatCategoryName(name) {
 
 function StatBlock({ value, label, hero = false, live }) {
   return (
-    <div aria-live={live} className="px-3 first:pl-0 last:pr-0 min-w-0">
+    <div aria-live={live} className="px-2.5 first:pl-0 last:pr-0 min-w-0">
       <div
         className={`font-mono text-[20px] leading-none font-semibold tabular-nums truncate ${
           hero ? 'text-[var(--green)]' : 'text-[var(--text)]'
@@ -17,7 +17,7 @@ function StatBlock({ value, label, hero = false, live }) {
       >
         {value}
       </div>
-      <div className="mt-1 font-sans text-[11px] leading-none uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)] truncate">
+      <div className="mt-1 font-sans text-[11px] leading-none uppercase tracking-[0.05em] font-semibold text-[var(--text-muted)] whitespace-nowrap">
         {label}
       </div>
     </div>
@@ -81,7 +81,7 @@ export default function StatStrip({
         <div
           aria-live="polite"
           aria-atomic="false"
-          className="grid grid-cols-4 divide-x divide-[var(--border)] flex-1 max-w-[700px] min-w-0"
+          className="grid grid-cols-4 divide-x divide-[var(--border)] flex-1 max-w-[780px] min-w-0"
         >
           <StatBlock value={uniqueMasked} label="Secrets masked" />
           <StatBlock value={0} label="Raw secrets sent" hero />

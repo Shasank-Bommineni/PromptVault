@@ -8,7 +8,7 @@ import { bytes, split, splitByTerms } from '../lib/highlight.js'
 const CATEGORY_BADGES = {
   secret: 'bg-coralTint text-coral border-coral/35',
   credential: 'bg-accentTint text-accent border-accent/35',
-  pii: 'bg-plumTint text-ink border-plum/50',
+  pii: 'bg-raised text-[var(--text)] border-[var(--border-strong)]',
   network: 'bg-sageTint text-sage border-sage/35'
 }
 
@@ -307,12 +307,12 @@ export default function SanitizedPanel({
       statusTone="amber"
       accentTop
       headerRight={
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <div
             role="tablist"
             aria-label="Payload views"
             onKeyDown={handleTabKeyDown}
-            className="inline-flex items-center gap-3 border-b border-[var(--border)]"
+            className="inline-flex items-center gap-2 border-b border-[var(--border)]"
           >
             <button
               id="sanitized-tab-masked"
@@ -363,32 +363,32 @@ export default function SanitizedPanel({
               {`Entities (${uniqueCount})`}
             </button>
           </div>
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={!sanitizeResult}
-            title="Copy payload"
-            aria-label="Copy payload"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
-          >
-            <Copy className="w-3.5 h-3.5" />
-            <span>Copy</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={!sanitizeResult?.sanitized_text}
-            title="Download sanitized file"
-            aria-label="Download sanitized file"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Save</span>
-          </button>
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={handleCopy}
+              disabled={!sanitizeResult}
+              title="Copy payload"
+              aria-label="Copy payload"
+              className="w-7 h-7 inline-flex items-center justify-center rounded-md bg-transparent hover:bg-raised text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={!sanitizeResult?.sanitized_text}
+              title="Save sanitized file"
+              aria-label="Save sanitized file"
+              className="w-7 h-7 inline-flex items-center justify-center rounded-md bg-transparent hover:bg-raised text-muted hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       }
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+        <div className="flex items-center justify-between gap-2 text-xs tabular-nums whitespace-nowrap">
           {sanitizeResult?.payload_sha256 ? (
             <button
               type="button"
@@ -401,14 +401,14 @@ export default function SanitizedPanel({
                 }
               }}
               title={`SHA-256: ${sanitizeResult.payload_sha256}`}
-              className="font-sans text-xs text-dim hover:text-ink underline decoration-line underline-offset-2 transition-colors duration-150 cursor-pointer"
+              className="font-sans text-xs text-dim hover:text-ink underline decoration-line underline-offset-2 transition-colors duration-150 cursor-pointer shrink-0"
             >
               Integrity hash
             </button>
           ) : (
             <span
               title="SHA-256 unavailable until sanitized"
-              className="font-sans text-xs text-dim"
+              className="font-sans text-xs text-dim shrink-0"
             >
               Integrity hash
             </span>
@@ -416,21 +416,21 @@ export default function SanitizedPanel({
 
           {sanitizeResult ? (
             leakPassed ? (
-              <span className="font-sans text-sage font-medium">
+              <span className="font-sans text-sage font-medium truncate">
                 {`Outbound check passed · 0 of ${uniqueCount} ${
                   uniqueCount === 1 ? 'secret' : 'secrets'
                 } in request`}
               </span>
             ) : (
-              <span className="font-sans text-coral font-medium">
+              <span className="font-sans text-coral font-medium truncate">
                 Outbound check tripped
               </span>
             )
           ) : (
-            <span className="font-sans text-dim">Outbound check idle</span>
+            <span className="font-sans text-dim truncate">Outbound check idle</span>
           )}
 
-          <span className="font-mono text-dim">{payloadBytes}</span>
+          <span className="font-mono text-dim shrink-0">{payloadBytes}</span>
         </div>
       }
     >

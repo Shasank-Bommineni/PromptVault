@@ -40,7 +40,7 @@ export default function SecurityProofModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="security-proof-title"
-        className="w-full max-w-2xl max-h-[86vh] flex flex-col bg-surface border border-lineStrong rounded-lg shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[86vh] flex flex-col bg-surface border border-lineStrong rounded-lg shadow-[0_1px_0_rgba(0,0,0,0.4)] overflow-hidden"
       >
         <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-line bg-raised">
           <h2
@@ -54,7 +54,7 @@ export default function SecurityProofModal({
             type="button"
             onClick={onClose}
             aria-label="Close self-test modal"
-            className="p-1 rounded text-muted hover:text-ink hover:bg-surface transition-colors duration-150 cursor-pointer"
+            className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] text-muted hover:text-ink hover:bg-surface transition-colors duration-150 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -122,7 +122,7 @@ export default function SecurityProofModal({
             type="button"
             onClick={onRerun}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-plum text-ink hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium transition-opacity duration-150 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[var(--amber)] text-[#0D0E10] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold transition-opacity duration-150 cursor-pointer"
           >
             {loading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

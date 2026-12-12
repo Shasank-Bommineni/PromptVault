@@ -98,9 +98,7 @@ export default function ResponsePanel({
   }, [analyzeResult, analyzeResultSeq, reducedMotion])
 
   const model = analyzeResult?.model
-  const meta = model
-    ? `${model.demo_mode ? 'Demo' : model.name}, ${model.latency_ms} ms`
-    : undefined
+  const meta = model ? `${model.latency_ms} ms` : undefined
 
   const isShadowTwin = analyzeResult?.masking_mode === 'SHADOW_TWIN'
   const entities = useMemo(
@@ -317,32 +315,26 @@ export default function ResponsePanel({
             disabled={!analyzeResult}
             title="Copy output"
             aria-label="Copy output"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
+            className="w-7 h-7 inline-flex items-center justify-center rounded-md bg-transparent hover:bg-raised text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
           >
             <Copy className="w-3.5 h-3.5" />
-            <span>Copy</span>
           </button>
         </div>
       }
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-          <div className="flex items-center gap-3 font-mono">
+        <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="font-mono min-w-0 truncate">
             {analyzeResult ? (
               restoredTotal === 0 ? (
                 <span className="font-sans text-[var(--text-muted)]">
                   The response contained no placeholders
                 </span>
               ) : (
-                <>
-                  <span className="text-muted">
-                    {`${restoredTotal} ${
-                      restoredTotal === 1 ? 'placeholder' : 'placeholders'
-                    } restored (${uniqueRestored} unique)`}
-                  </span>
-                  <span className="text-sage font-medium">
-                    0 real bytes leaked
-                  </span>
-                </>
+                <span className="text-muted">
+                  {`${restoredTotal} ${
+                    restoredTotal === 1 ? 'placeholder' : 'placeholders'
+                  } restored (${uniqueRestored} unique)`}
+                </span>
               )
             ) : (
               <span className="text-dim">Idle</span>
@@ -354,13 +346,15 @@ export default function ResponsePanel({
             onClick={() => setRehydrateOpen(true)}
             aria-expanded={rehydrateOpen}
             aria-haspopup="dialog"
-            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] border border-[var(--border)] bg-well hover:border-[var(--border-strong)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
+            title={
+              vaultEntries > 0
+                ? `Show restore map (${vaultEntries} in vault)`
+                : 'Show restore map'
+            }
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border border-[var(--border)] bg-well hover:border-[var(--border-strong)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Show restore map</span>
-            {vaultEntries > 0 && (
-              <span className="font-mono text-dim">{`(${vaultEntries} in vault)`}</span>
-            )}
           </button>
         </div>
       }

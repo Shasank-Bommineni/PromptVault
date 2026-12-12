@@ -166,7 +166,6 @@ export default function App() {
         onModeChange={setModeAndResanitize}
         maskingMode={maskingMode}
         onMaskingModeChange={setMaskingModeAndResanitize}
-        health={health}
         risk={sanitizeResult?.risk}
         stats={stats}
         loading={loading}

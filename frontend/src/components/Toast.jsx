@@ -30,7 +30,7 @@ export default function Toast({ toasts, onDismiss }) {
         return (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-md border shadow-lg text-xs ${style.wrap}`}
+            className={`pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[6px] border shadow-[0_1px_0_rgba(0,0,0,0.4)] text-xs ${style.wrap}`}
           >
             <div className="flex items-center gap-2 min-w-0">
               {style.icon}
