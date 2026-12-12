@@ -113,7 +113,7 @@ export default function SanitizedPanel({
           role="tabpanel"
           aria-labelledby="sanitized-tab-json"
           tabIndex={0}
-          className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
+          className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[var(--code-size)] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
         >
           {jsonString}
         </pre>
@@ -236,7 +236,7 @@ export default function SanitizedPanel({
         role="tabpanel"
         aria-labelledby="sanitized-tab-masked"
         tabIndex={0}
-        className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
+        className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[var(--code-size)] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
       >
         {segments.map((seg, idx) => {
           const isToken = seg.type === 'placeholder' || seg.type === 'match'

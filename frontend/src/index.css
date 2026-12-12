@@ -18,6 +18,11 @@
   --red: #e5534b;
   --red-bg: rgba(229, 83, 75, 0.14);
   --red-bg-active: rgba(229, 83, 75, 0.32);
+  --code-size: 13px;
+}
+
+html[data-presentation='true'] {
+  --code-size: 15px;
 }
 
 @layer base {
@@ -269,7 +274,7 @@ mark[data-entity-variant='green'][data-active='true'] {
 
 .pv-markdown pre {
   font-family: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--code-size, 13px);
   line-height: 1.65;
   background-color: var(--panel-raised);
   border: 1px solid var(--border);

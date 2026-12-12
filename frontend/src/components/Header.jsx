@@ -44,7 +44,9 @@ export default function Header({
   secretCount = 0,
   loading,
   selfTestLoading,
-  onVerifyFirewall
+  onVerifyFirewall,
+  presentationMode = false,
+  onTogglePresentation
 }) {
   const [modelOpen, setModelOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -97,7 +99,11 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface">
-      <div className="mx-auto max-w-[1800px] px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div
+        className={`mx-auto px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 ${
+          presentationMode ? 'max-w-none w-full' : 'max-w-[1800px]'
+        }`}
+      >
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <LockKeyhole
@@ -193,120 +199,138 @@ export default function Header({
 
           <button
             type="button"
-            onClick={onVerifyFirewall}
-            disabled={selfTestLoading}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] bg-transparent hover:bg-[var(--panel-raised)] text-xs font-sans font-medium text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-50 transition-colors duration-150 cursor-pointer"
+            aria-pressed={presentationMode}
+            onClick={onTogglePresentation}
+            title="Toggle presentation mode (Shift+P)"
+            className={`inline-flex items-center px-2.5 py-1.5 rounded-[6px] text-xs font-sans font-medium transition-colors duration-150 cursor-pointer ${
+              presentationMode
+                ? 'bg-[var(--amber-bg)] text-[var(--amber)] border border-[var(--amber)]/50'
+                : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--panel-raised)]'
+            }`}
           >
-            {selfTestLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            <span>Self-Test</span>
+            Presentation
           </button>
 
-          <div ref={settingsRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setModelOpen(false)
-                setSettingsOpen((prev) => !prev)
-              }}
-              aria-expanded={settingsOpen}
-              aria-haspopup="dialog"
-              aria-label="Settings"
-              title="Detection & masking settings"
-              className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-
-            {settingsOpen && (
-              <div
-                role="dialog"
-                aria-label="Settings"
-                className="absolute right-0 top-full mt-2 z-50 w-80 rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-3.5 shadow-[0_1px_0_rgba(0,0,0,0.4)] space-y-3.5"
+          {!presentationMode && (
+            <>
+              <button
+                type="button"
+                onClick={onVerifyFirewall}
+                disabled={selfTestLoading}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] bg-transparent hover:bg-[var(--panel-raised)] text-xs font-sans font-medium text-[var(--text-muted)] hover:text-[var(--text)] disabled:opacity-50 transition-colors duration-150 cursor-pointer"
               >
-                <div role="radiogroup" aria-label="Detection mode" className="space-y-1.5">
-                  <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)]">
-                    Detection mode
-                  </div>
-                  <div className="space-y-1">
-                    {DETECTION_OPTIONS.map((opt) => {
-                      const active = mode === opt.id
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          disabled={loading}
-                          onClick={() => onModeChange(opt.id)}
-                          className={`w-full text-left px-2.5 py-2 rounded-[6px] border transition-colors duration-150 ${
-                            active
-                              ? 'bg-[var(--amber-bg)] border-[var(--amber)]/60 text-[var(--text)]'
-                              : 'bg-transparent border-[var(--border)] text-[var(--text)] hover:border-[var(--border-strong)]'
-                          } ${loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs font-medium">
-                            <span>{opt.label}</span>
-                            {active && (
-                              <span
-                                className="w-1.5 h-1.5 rounded-full bg-[var(--amber)] shrink-0"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </div>
-                          <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-snug">
-                            {opt.description}
-                          </p>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
+                {selfTestLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Self-Test</span>
+              </button>
 
-                <div
-                  role="radiogroup"
-                  aria-label="Masking mode"
-                  className="pt-3 border-t border-[var(--border)] space-y-1.5"
+              <div ref={settingsRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModelOpen(false)
+                    setSettingsOpen((prev) => !prev)
+                  }}
+                  aria-expanded={settingsOpen}
+                  aria-haspopup="dialog"
+                  aria-label="Settings"
+                  title="Detection & masking settings"
+                  className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] bg-transparent hover:bg-[var(--panel-raised)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
                 >
-                  <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)]">
-                    Masking mode
+                  <Settings className="w-4 h-4" />
+                </button>
+
+                {settingsOpen && (
+                  <div
+                    role="dialog"
+                    aria-label="Settings"
+                    className="absolute right-0 top-full mt-2 z-50 w-80 rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-3.5 shadow-[0_1px_0_rgba(0,0,0,0.4)] space-y-3.5"
+                  >
+                    <div role="radiogroup" aria-label="Detection mode" className="space-y-1.5">
+                      <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)]">
+                        Detection mode
+                      </div>
+                      <div className="space-y-1">
+                        {DETECTION_OPTIONS.map((opt) => {
+                          const active = mode === opt.id
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              disabled={loading}
+                              onClick={() => onModeChange(opt.id)}
+                              className={`w-full text-left px-2.5 py-2 rounded-[6px] border transition-colors duration-150 ${
+                                active
+                                  ? 'bg-[var(--amber-bg)] border-[var(--amber)]/60 text-[var(--text)]'
+                                  : 'bg-transparent border-[var(--border)] text-[var(--text)] hover:border-[var(--border-strong)]'
+                              } ${loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs font-medium">
+                                <span>{opt.label}</span>
+                                {active && (
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full bg-[var(--amber)] shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-snug">
+                                {opt.description}
+                              </p>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div
+                      role="radiogroup"
+                      aria-label="Masking mode"
+                      className="pt-3 border-t border-[var(--border)] space-y-1.5"
+                    >
+                      <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[var(--text-muted)]">
+                        Masking mode
+                      </div>
+                      <div className="space-y-1">
+                        {MASKING_OPTIONS.map((opt) => {
+                          const active = maskingMode === opt.id
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              disabled={loading}
+                              onClick={() => onMaskingModeChange(opt.id)}
+                              className={`w-full text-left px-2.5 py-2 rounded-[6px] border transition-colors duration-150 ${
+                                active
+                                  ? 'bg-[var(--amber-bg)] border-[var(--amber)]/60 text-[var(--text)]'
+                                  : 'bg-transparent border-[var(--border)] text-[var(--text)] hover:border-[var(--border-strong)]'
+                              } ${loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs font-medium">
+                                <span>{opt.label}</span>
+                                {active && (
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full bg-[var(--amber)] shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-snug">
+                                {opt.description}
+                              </p>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    {MASKING_OPTIONS.map((opt) => {
-                      const active = maskingMode === opt.id
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          disabled={loading}
-                          onClick={() => onMaskingModeChange(opt.id)}
-                          className={`w-full text-left px-2.5 py-2 rounded-[6px] border transition-colors duration-150 ${
-                            active
-                              ? 'bg-[var(--amber-bg)] border-[var(--amber)]/60 text-[var(--text)]'
-                              : 'bg-transparent border-[var(--border)] text-[var(--text)] hover:border-[var(--border-strong)]'
-                          } ${loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs font-medium">
-                            <span>{opt.label}</span>
-                            {active && (
-                              <span
-                                className="w-1.5 h-1.5 rounded-full bg-[var(--amber)] shrink-0"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </div>
-                          <p className="mt-0.5 text-xs text-[var(--text-muted)] leading-snug">
-                            {opt.description}
-                          </p>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
+                )}
               </div>
-            )}
-          </div>
+            </>
+          )}
         </div>
       </div>
     </header>

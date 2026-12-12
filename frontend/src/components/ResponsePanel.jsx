@@ -423,7 +423,7 @@ export default function ResponsePanel({
                   </button>
                 </div>
 
-                <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 overflow-y-auto overflow-x-hidden max-h-[220px] text-[var(--text)]">
+                <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[var(--code-size)] leading-relaxed bg-well border border-line rounded-md p-2.5 overflow-y-auto overflow-x-hidden max-h-[220px] text-[var(--text)]">
                   {externalSegments.map((seg, idx) => {
                     if (seg.type !== 'match') {
                       return <React.Fragment key={idx}>{seg.value}</React.Fragment>

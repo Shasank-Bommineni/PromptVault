@@ -538,6 +538,7 @@ export default function RawInputPanel({
               onClick={onAnalyze}
               disabled={!canSubmit}
               aria-busy={loading}
+              title="Sanitize & ask Gemini (Ctrl/Cmd+Enter)"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-accent text-ground hover:opacity-90 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150 cursor-pointer"
             >
               {loading ? (
@@ -556,18 +557,25 @@ export default function RawInputPanel({
         </div>
       }
     >
-      {samples.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 mb-3">
-          <span className="text-xs text-dim mr-1">Samples:</span>
+      {!text && samples.length > 0 && (
+        <div
+          aria-label="Sample prompts"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3"
+        >
           {samples.map((s) => (
             <button
               key={s.id}
               type="button"
               title={s.subtitle}
               onClick={() => onLoadSample(s.id)}
-              className="px-2.5 py-1 rounded-md bg-well border border-line hover:border-lineStrong hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+              className="text-left p-2.5 rounded-[6px] bg-well border border-[var(--border)] hover:border-[var(--amber)]/60 hover:bg-[var(--panel-raised)] transition-colors duration-150 cursor-pointer flex flex-col gap-1"
             >
-              {PRESET_SHORT_LABELS[s.id] || s.title}
+              <span className="font-sans text-xs font-semibold text-[var(--text)]">
+                {PRESET_SHORT_LABELS[s.id] || s.title}
+              </span>
+              <span className="font-sans text-[11px] leading-snug text-[var(--text-muted)] line-clamp-1">
+                {s.subtitle}
+              </span>
             </button>
           ))}
         </div>
@@ -643,7 +651,7 @@ export default function RawInputPanel({
             ref={backdropRef}
             onScroll={syncScrollFromBackdrop}
             aria-hidden="true"
-            className="input-highlight-backdrop pointer-events-none select-none absolute inset-0 overflow-auto whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed p-3 text-transparent bg-transparent"
+            className="input-highlight-backdrop pointer-events-none select-none absolute inset-0 overflow-auto whitespace-pre-wrap break-words font-mono text-[var(--code-size)] leading-relaxed p-3 text-transparent bg-transparent"
           >
             {highlightSegments.map((seg, idx) =>
               seg.highlighted ? (
@@ -673,7 +681,7 @@ export default function RawInputPanel({
               key={sweepKey}
               ref={sweepBackdropRef}
               aria-hidden="true"
-              className="pv-input-sweep-layer input-highlight-backdrop pointer-events-none select-none absolute inset-0 overflow-auto whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed p-3 text-transparent bg-transparent"
+              className="pv-input-sweep-layer input-highlight-backdrop pointer-events-none select-none absolute inset-0 overflow-auto whitespace-pre-wrap break-words font-mono text-[var(--code-size)] leading-relaxed p-3 text-transparent bg-transparent"
             >
               {highlightSegments.map((seg, idx) =>
                 seg.highlighted ? (
@@ -710,7 +718,7 @@ export default function RawInputPanel({
             autoComplete="off"
             placeholder="Paste or drop code, .env, DB URIs, keys, or PII..."
             style={{ cursor: hoveredInputId ? 'pointer' : 'text' }}
-            className="relative z-10 w-full flex-1 block whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed bg-transparent border-0 p-3 text-ink placeholder:text-dim resize-y focus:outline-none overflow-auto"
+            className="relative z-10 w-full flex-1 block whitespace-pre-wrap break-words font-mono text-[var(--code-size)] leading-relaxed bg-transparent border-0 p-3 text-ink placeholder:text-dim resize-y focus:outline-none overflow-auto"
           />
         </div>
 
