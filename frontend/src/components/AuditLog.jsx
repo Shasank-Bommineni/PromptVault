@@ -1,8 +1,14 @@
 import React, { useState } from 'react'
-import { ChevronDown, ChevronRight, Flame, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronRight, Download, Flame, RefreshCw } from 'lucide-react'
 import { formatTime } from '../lib/format.js'
 
-export default function AuditLog({ rows, total, onRefresh, onPurge }) {
+export default function AuditLog({
+  rows,
+  total,
+  onRefresh,
+  onExportAudit,
+  onPurge
+}) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
@@ -36,7 +42,7 @@ export default function AuditLog({ rows, total, onRefresh, onPurge }) {
           </span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onRefresh}
@@ -44,6 +50,24 @@ export default function AuditLog({ rows, total, onRefresh, onPurge }) {
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onExportAudit?.('json')}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-raised border border-line hover:border-lineStrong text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onExportAudit?.('markdown')}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-raised border border-line hover:border-lineStrong text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export MD</span>
           </button>
 
           {confirming ? (

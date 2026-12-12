@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { AlertOctagon, ChevronRight, RefreshCw } from 'lucide-react'
 import AuditLog from './components/AuditLog.jsx'
 import Header from './components/Header.jsx'
 import RawInputPanel from './components/RawInputPanel.jsx'
 import ResponsePanel from './components/ResponsePanel.jsx'
 import SanitizedPanel from './components/SanitizedPanel.jsx'
+import SecurityProofModal from './components/SecurityProofModal.jsx'
 import StatStrip from './components/StatStrip.jsx'
 import Toast from './components/Toast.jsx'
 import { useAnalyze } from './hooks/useAnalyze.js'
@@ -43,6 +44,10 @@ export default function App() {
     loadedFileName,
     setLoadedFileName,
     sessionEntities,
+    selfTestResult,
+    selfTestLoading,
+    triggerSelfTest,
+    downloadComplianceReport,
     rehydrateExternal,
     loadSample,
     runSanitize,
@@ -54,7 +59,14 @@ export default function App() {
     clearInput
   } = useAnalyze()
 
+  const [securityModalOpen, setSecurityModalOpen] = useState(false)
+
   const inFlight = loading || sanitizing
+
+  const handleOpenSecurityProof = () => {
+    setSecurityModalOpen(true)
+    triggerSelfTest()
+  }
 
   const handleViewOutboundJson = () => {
     setSanitizedTab('json')
@@ -72,6 +84,8 @@ export default function App() {
         health={health}
         risk={sanitizeResult?.risk}
         loading={loading}
+        selfTestLoading={selfTestLoading}
+        onVerifyFirewall={handleOpenSecurityProof}
         onPurge={purge}
       />
 
@@ -159,12 +173,14 @@ export default function App() {
           sanitizeResult={sanitizeResult}
           vaultStats={vaultStats}
           onViewOutboundJson={handleViewOutboundJson}
+          onExportCertificate={downloadComplianceReport}
         />
 
         <AuditLog
           rows={auditRows}
           total={auditTotal}
           onRefresh={refreshAudit}
+          onExportAudit={downloadComplianceReport}
           onPurge={purge}
         />
 
@@ -172,6 +188,14 @@ export default function App() {
           PromptVault never stores, logs, or transmits your raw data. Mapping lives in RAM and dies in 30 minutes.
         </footer>
       </main>
+
+      <SecurityProofModal
+        open={securityModalOpen}
+        result={selfTestResult}
+        loading={selfTestLoading}
+        onRerun={triggerSelfTest}
+        onClose={() => setSecurityModalOpen(false)}
+      />
 
       <Toast toasts={toasts} onDismiss={dismissToast} />
     </div>

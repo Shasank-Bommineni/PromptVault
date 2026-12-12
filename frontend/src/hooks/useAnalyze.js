@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   analyze as apiAnalyze,
+  exportAudit as apiExportAudit,
   getAudit as apiGetAudit,
   getHealth as apiGetHealth,
   getSamples as apiGetSamples,
   getVaultStats as apiGetVaultStats,
   purgeVault as apiPurgeVault,
   rehydrateText as apiRehydrateText,
+  runSelfTest as apiRunSelfTest,
   sanitize as apiSanitize
 } from '../lib/api.js'
 
@@ -66,6 +68,8 @@ export function useAnalyze() {
   const [customRules, setCustomRules] = useState([])
   const [loadedFileName, setLoadedFileName] = useState('')
   const [sessionEntities, setSessionEntities] = useState([])
+  const [selfTestResult, setSelfTestResult] = useState(null)
+  const [selfTestLoading, setSelfTestLoading] = useState(false)
 
   const skipNextDebounceRef = useRef(false)
 
@@ -313,6 +317,89 @@ export function useAnalyze() {
     }
   }, [sessionId])
 
+  const hasActiveVaultTtl =
+    (vaultStats?.entries ?? 0) > 0 && (vaultStats?.ttl_remaining ?? 0) > 0
+
+  useEffect(() => {
+    if (!hasActiveVaultTtl) return undefined
+    const timer = setInterval(() => {
+      setVaultStats((prev) => {
+        if (!prev || prev.entries <= 0 || prev.ttl_remaining <= 0) return prev
+        return {
+          ...prev,
+          age_seconds: (prev.age_seconds ?? 0) + 1,
+          ttl_remaining: Math.max(0, prev.ttl_remaining - 1)
+        }
+      })
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [hasActiveVaultTtl])
+
+  const triggerSelfTest = useCallback(async () => {
+    setSelfTestLoading(true)
+    try {
+      const res = await apiRunSelfTest()
+      setSelfTestResult(res)
+      setBackendOffline(false)
+      const allPassed = res?.passed === res?.total
+      addToast(
+        `Firewall verified · ${res.passed}/${res.total} adversarial probes passed`,
+        allPassed ? 'success' : 'warn'
+      )
+      return res
+    } catch (err) {
+      if (err?.code === 'NETWORK_ERROR') {
+        setBackendOffline(true)
+      }
+      addToast(err?.message || 'Security self-test failed', 'error')
+      return null
+    } finally {
+      setSelfTestLoading(false)
+    }
+  }, [addToast])
+
+  const downloadComplianceReport = useCallback(
+    async (format = 'markdown') => {
+      const fmt = format === 'json' ? 'json' : 'markdown'
+      try {
+        const data = await apiExportAudit(sessionId, fmt)
+        setBackendOffline(false)
+        const filename =
+          fmt === 'markdown'
+            ? 'promptvault-compliance-certificate.md'
+            : 'promptvault-compliance-certificate.json'
+        const content =
+          fmt === 'markdown'
+            ? String(data ?? '')
+            : JSON.stringify(data, null, 2)
+        const mimeType =
+          fmt === 'markdown'
+            ? 'text/markdown;charset=utf-8'
+            : 'application/json;charset=utf-8'
+
+        const blob = new Blob([content], { type: mimeType })
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = filename
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+
+        addToast(`Compliance certificate exported (${filename})`, 'success')
+        return true
+      } catch (err) {
+        if (err?.code === 'NETWORK_ERROR') {
+          setBackendOffline(true)
+        }
+        addToast(err?.message || 'Failed to export compliance report', 'error')
+        return false
+      }
+    },
+    [sessionId, addToast]
+  )
+
   const runAnalyze = useCallback(async () => {
     if (!text.trim()) return
     setLoading(true)
@@ -453,6 +540,10 @@ export function useAnalyze() {
     loadedFileName,
     setLoadedFileName,
     sessionEntities,
+    selfTestResult,
+    selfTestLoading,
+    triggerSelfTest,
+    downloadComplianceReport,
     rehydrateExternal,
     loadSample,
     runSanitize,

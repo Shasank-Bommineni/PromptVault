@@ -19,3 +19,10 @@ export function countLines(text) {
   if (!text) return 0
   return text.split(/\r\n|\r|\n/).length
 }
+
+export function formatDuration(seconds) {
+  const s = Math.max(0, Math.floor(Number(seconds || 0)))
+  const mins = Math.floor(s / 60)
+  const secs = s % 60
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+}

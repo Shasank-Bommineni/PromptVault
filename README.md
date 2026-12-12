@@ -14,6 +14,16 @@ PromptVault solves this with a transparent 3-column **X-Ray Privacy Console** su
 - **Shadow Twin Decoys (`SHADOW_TWIN`)**: Replaces each detected secret with a format-preserving synthetic decoy (e.g., `AKIA99SHADOW0001FAKE`, `sk-shadow-canary-0002-mock99`, `canary.user.3@shadow-mock.test`) so code and configs remain syntactically valid for LLM reasoning.
 - **Bracketed Tags (`TAG_MODE`)**: Replaces each detected secret with a deterministic `[[TYPE_N]]` placeholder (`[[AWS_ACCESS_KEY_ID_1]]`, `[[DB_URI_POSTGRES_1]]`).
 
+### Key Capabilities
+
+- **Custom Policy Rules**: Define session-scoped custom regex rules (`CUSTOM_<NAME>`, category, risk weight) in the UI drawer with ReDoS safety validation and live re-sanitization.
+- **Drag-and-Drop File Sanitizer & Download**: Drop `.env`, `.py`, `.js`, `.json`, `.yaml`, `.sql`, `.log`, or config files directly into Panel 1 and download `sanitized_<filename>` from Panel 2.
+- **Entity Inspector**: Inspect every detected placeholder/decoy, entity type, category, detector source, and character length inside Panel 2's `Entities` tab.
+- **Standalone External Re-Hydration (`/api/rehydrate`)**: Paste responses from any external AI chat window (ChatGPT, Claude, Copilot) into Panel 3 to restore masked placeholders or Shadow Twin decoys locally from your active session vault.
+- **Regulatory Compliance Mapping & Live Vault TTL**: Automatic framework pills (`PCI-DSS`, `HIPAA`, `GDPR/CCPA`, `Cloud IAM`, `Internal Network`) in the proof bar alongside a live `TTL: MM:SS` countdown for the 30-minute RAM vault.
+- **Zero-Leak Certificate Export (`GET /api/audit/export`)**: Download metadata-only compliance certificates in Markdown (`promptvault-compliance-certificate.md`) or JSON (`promptvault-compliance-certificate.json`) with zero raw secret values.
+- **Live Adversarial Self-Test (`POST /api/selftest`)**: Click **Verify Firewall** in the header to run 8 deterministic in-memory probes (raw/URL-encoded/Base64 LeakGuard bypass checks, DB URI overlap priority, Anthropic vs OpenAI guard, Luhn/Verhoeff checksum rejection, env reference exclusion, and Shadow Twin round-trip) without touching vault or audit stores.
+
 ---
 
 ## Architecture & Data Flow
@@ -76,9 +86,12 @@ Open `http://127.0.0.1:5173` in your browser. Without a `GEMINI_API_KEY` in `bac
 |---|---|---|---|
 | `GET /api/health` | Service status & vault counts | — | `status`, `demo_mode`, `model`, `vault` |
 | `GET /api/samples` | Preset fake leak samples | — | Array of `{id, title, subtitle, mode, text}` |
-| `POST /api/sanitize` | Local-only X-Ray preview (no LLM, no vault write) | `text`, `mode`, `instruction`, `masking_mode` | `sanitized_text`, `outbound_payload`, `entities`, `risk`, `leak_guard`, `shadow_twin_stats` |
-| `POST /api/analyze` | Full sanitize → leak-guard → Gemini/Demo → rehydrate flow | `text`, `mode`, `task`, `instruction`, `session_id`, `masking_mode` | All `SanitizeResponse` fields + `raw_response_text`, `restored_response_text`, `model`, `rehydration`, `audit` |
+| `POST /api/sanitize` | Local-only X-Ray preview (no LLM, no vault write) | `text`, `mode`, `instruction`, `masking_mode`, `custom_rules` | `sanitized_text`, `outbound_payload`, `entities`, `risk` (incl. `compliance_frameworks`), `leak_guard`, `shadow_twin_stats` |
+| `POST /api/analyze` | Full sanitize → leak-guard → Gemini/Demo → rehydrate flow | `text`, `mode`, `task`, `instruction`, `session_id`, `masking_mode`, `custom_rules` | All `SanitizeResponse` fields + `raw_response_text`, `restored_response_text`, `model`, `rehydration`, `audit` |
+| `POST /api/rehydrate` | Restore placeholders/decoys in external LLM output using session vault | `text`, `session_id` | `session_id`, `restored_text`, `rehydration` |
 | `GET /api/audit` | Metadata-only outbound audit rows | `limit`, `session_id` | `rows` (`sha256_prefix`, no raw values), `total` |
+| `GET /api/audit/export` | Export zero-leak compliance certificate (JSON or Markdown) | `session_id`, `format` (`json` \| `markdown`), `limit` | Compliance summary, framework breakdown, `vault_stats`, `zero_leak_attestation`, `rows` (or `.md` download) |
+| `POST /api/selftest` | Run 8 fast in-memory adversarial security probes | — | `passed`, `total`, `duration_ms`, `probes` (`id`, `name`, `passed`, `latency_ms`, `detail`) |
 | `POST /api/vault/purge` | Destroy session RAM mappings | `session_id` | `purged`, `session_id` |
 | `GET /api/vault/stats` | Session vault count & TTL | `session_id` | `entries`, `age_seconds`, `ttl_remaining` |
 
@@ -130,8 +143,8 @@ Open `http://127.0.0.1:5173` in your browser. Without a `GEMINI_API_KEY` in `bac
 
 ## Roadmap
 
-- Custom user-defined regex rulesets via local YAML config.
-- Optional JSON/SARIF export of metadata-only audit reports.
+- Persistent local YAML policy packs for team-shared custom rule presets.
+- Optional SARIF export alongside JSON and Markdown compliance certificates.
 - Multi-turn conversation thread memory bound to session TTL.
 
 ---

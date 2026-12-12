@@ -1,5 +1,5 @@
 import React from 'react'
-import { Flame, ShieldCheck, Sparkles, Tag } from 'lucide-react'
+import { Flame, FlaskConical, Loader2, ShieldCheck, Sparkles, Tag } from 'lucide-react'
 import ModeToggle from './ModeToggle.jsx'
 import RiskBadge from './RiskBadge.jsx'
 
@@ -11,6 +11,8 @@ export default function Header({
   health,
   risk,
   loading,
+  selfTestLoading,
+  onVerifyFirewall,
   onPurge
 }) {
   const isOnline = health?.status === 'ok'
@@ -105,6 +107,21 @@ export default function Header({
           </span>
 
           <RiskBadge risk={risk} />
+
+          <button
+            type="button"
+            onClick={onVerifyFirewall}
+            disabled={selfTestLoading}
+            title="Run 8 live adversarial firewall probes"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-cyan/40 text-cyan hover:bg-cyan/10 disabled:opacity-60 text-xs font-medium transition-colors duration-150 cursor-pointer"
+          >
+            {selfTestLoading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <FlaskConical className="w-3.5 h-3.5" />
+            )}
+            <span>Verify Firewall</span>
+          </button>
 
           <button
             type="button"
