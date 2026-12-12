@@ -3,6 +3,11 @@
 @tailwind utilities;
 
 :root {
+  --text: #e8e6e1;
+  --amber: #f0b547;
+  --amber-bg: rgba(240, 181, 71, 0.14);
+  --green: #4fbf8b;
+  --green-bg: rgba(79, 191, 139, 0.14);
   --red: #e5534b;
   --red-bg: rgba(229, 83, 75, 0.14);
 }

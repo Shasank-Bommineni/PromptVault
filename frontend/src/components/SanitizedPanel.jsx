@@ -85,7 +85,7 @@ export default function SanitizedPanel({
           role="tabpanel"
           aria-labelledby="sanitized-tab-json"
           tabIndex={0}
-          className="flex-1 whitespace-pre-wrap font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-3 overflow-auto max-h-[520px] text-muted break-words"
+          className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
         >
           {jsonString}
         </pre>
@@ -116,24 +116,24 @@ export default function SanitizedPanel({
             tabIndex={0}
             role="region"
             aria-label="Detected entities"
-            className="flex-1 overflow-auto max-h-[520px] rounded-md border border-line bg-well"
+            className="flex-1 overflow-y-auto overflow-x-hidden max-h-[520px] rounded-md border border-line bg-well"
           >
-            <table className="w-full text-left border-collapse font-mono text-xs tabular-nums">
+            <table className="w-full table-fixed text-left border-collapse font-mono text-xs tabular-nums">
               <thead className="sticky top-0 z-10 bg-raised text-muted border-b border-line">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
+                  <th scope="col" className="px-2.5 py-2 font-medium">
                     Token
                   </th>
-                  <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
+                  <th scope="col" className="px-2.5 py-2 font-medium">
                     Type
                   </th>
-                  <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
+                  <th scope="col" className="w-[84px] px-2.5 py-2 font-medium whitespace-nowrap">
                     Category
                   </th>
-                  <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
+                  <th scope="col" className="w-[84px] px-2.5 py-2 font-medium whitespace-nowrap">
                     Detector
                   </th>
-                  <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap text-right">
+                  <th scope="col" className="w-[44px] px-2.5 py-2 font-medium whitespace-nowrap text-right">
                     Len
                   </th>
                 </tr>
@@ -150,35 +150,35 @@ export default function SanitizedPanel({
                     >
                       <th
                         scope="row"
-                        className="px-3 py-2 font-normal text-left whitespace-nowrap"
+                        className="px-2.5 py-2 font-normal text-left align-top [overflow-wrap:anywhere]"
                       >
                         <PlaceholderChip
                           value={ent.placeholder}
+                          entityId={ent.placeholder}
                           entityType={ent.entity_type}
-                          length={ent.length}
                           variant={isShadowTwin ? 'decoy' : 'tag'}
                         />
                       </th>
                       <td
-                        className={`px-3 py-2 whitespace-nowrap ${
+                        className={`px-2.5 py-2 align-top [overflow-wrap:anywhere] ${
                           ent.entity_type?.startsWith('CUSTOM_')
                             ? 'text-accent font-semibold'
-                            : 'text-ink'
+                            : 'text-[var(--text)]'
                         }`}
                       >
                         {ent.entity_type}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
+                      <td className="px-2.5 py-2 align-top whitespace-nowrap">
                         <span
                           className={`inline-block px-1.5 py-0.5 rounded border text-xs ${catClass}`}
                         >
                           {ent.category}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-muted whitespace-nowrap">
+                      <td className="px-2.5 py-2 align-top text-muted whitespace-nowrap truncate">
                         {ent.detector}
                       </td>
-                      <td className="px-3 py-2 text-muted whitespace-nowrap text-right">
+                      <td className="px-2.5 py-2 align-top text-muted whitespace-nowrap text-right">
                         {ent.length}
                       </td>
                     </tr>
@@ -203,7 +203,7 @@ export default function SanitizedPanel({
         role="tabpanel"
         aria-labelledby="sanitized-tab-masked"
         tabIndex={0}
-        className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-auto max-h-[520px] text-ink break-words"
+        className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
       >
         {segments.map((seg, idx) => {
           const isToken = seg.type === 'placeholder' || seg.type === 'match'
@@ -215,8 +215,8 @@ export default function SanitizedPanel({
             <PlaceholderChip
               key={idx}
               value={seg.value}
+              entityId={ent?.placeholder ?? seg.value}
               entityType={ent?.entity_type}
-              length={ent?.length}
               variant={isShadowTwin ? 'decoy' : 'tag'}
             />
           )

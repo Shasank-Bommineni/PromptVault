@@ -97,9 +97,15 @@ function alignSegments(
     if (restoredVal === seg.value) {
       out.push({ type: 'text', value: restoredVal })
     } else {
+      const knownInfo = knownMeta.get(restoredVal)
       const entityType =
-        entityTypeByPlaceholder.get(seg.value) || knownMeta.get(restoredVal)
-      out.push({ type: 'match', value: restoredVal, entityType })
+        entityTypeByPlaceholder.get(seg.value) ||
+        (typeof knownInfo === 'string' ? knownInfo : knownInfo?.entityType)
+      const entityId =
+        (entityTypeByPlaceholder.has(seg.value) ? seg.value : undefined) ||
+        (typeof knownInfo === 'object' ? knownInfo?.entityId : undefined) ||
+        seg.value
+      out.push({ type: 'match', value: restoredVal, entityType, entityId })
     }
   }
 
@@ -151,11 +157,16 @@ export function splitRestoredOutput(
   }
 
   if (sortedKnownTerms.length > 0) {
-    return splitByTerms(restoredText, sortedKnownTerms).map((seg) =>
-      seg.type === 'match'
-        ? { ...seg, entityType: knownMeta.get(seg.value) }
-        : seg
-    )
+    return splitByTerms(restoredText, sortedKnownTerms).map((seg) => {
+      if (seg.type !== 'match') return seg
+      const knownInfo = knownMeta.get(seg.value)
+      return {
+        ...seg,
+        entityType:
+          typeof knownInfo === 'string' ? knownInfo : knownInfo?.entityType,
+        entityId: typeof knownInfo === 'object' ? knownInfo?.entityId : undefined
+      }
+    })
   }
 
   return [{ type: 'text', value: restoredText }]

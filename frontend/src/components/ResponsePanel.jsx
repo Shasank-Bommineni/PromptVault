@@ -46,7 +46,10 @@ export default function ResponsePanel({
       const original = composedLocal.slice(ent.start, ent.end)
       if (original && original.length >= 2) {
         restoredTerms.push(original)
-        restoredMeta.set(original, ent.entity_type)
+        restoredMeta.set(original, {
+          entityType: ent.entity_type,
+          entityId: ent.placeholder
+        })
       }
     }
   }
@@ -125,7 +128,7 @@ export default function ResponsePanel({
         : split(analyzeResult.raw_response_text)
 
       return (
-        <pre className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-auto max-h-[520px] text-ink break-words">
+        <pre className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]">
           {segments.map((seg, idx) => {
             const isToken = seg.type === 'placeholder' || seg.type === 'match'
             if (!isToken) {
@@ -136,8 +139,8 @@ export default function ResponsePanel({
               <PlaceholderChip
                 key={idx}
                 value={seg.value}
+                entityId={ent?.placeholder ?? seg.value}
                 entityType={ent?.entity_type}
-                length={ent?.length}
                 variant={isShadowTwin ? 'decoy' : 'tag'}
               />
             )
@@ -152,16 +155,18 @@ export default function ResponsePanel({
     )
 
     return (
-      <pre className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-auto max-h-[520px] text-ink break-words">
+      <pre className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]">
         {restoredSegments.map((seg, idx) => {
           if (seg.type !== 'match') {
             return <React.Fragment key={idx}>{seg.value}</React.Fragment>
           }
+          const metaEntry = restoredMeta.get(seg.value)
           return (
             <PlaceholderChip
               key={idx}
               value={seg.value}
-              entityType={restoredMeta.get(seg.value)}
+              entityId={metaEntry?.entityId}
+              entityType={metaEntry?.entityType}
               variant="restored"
             />
           )
@@ -280,7 +285,7 @@ export default function ResponsePanel({
               value={externalText}
               onChange={(e) => setExternalText(e.target.value)}
               placeholder="Paste output containing session tags or decoys..."
-              className="w-full font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 text-ink placeholder:text-dim resize-y focus:outline-none focus:border-accent"
+              className="w-full whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 text-[var(--text)] placeholder:text-dim resize-y overflow-y-auto overflow-x-hidden focus:outline-none focus:border-accent"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -341,7 +346,7 @@ export default function ResponsePanel({
                   </button>
                 </div>
 
-                <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 overflow-auto max-h-[220px] text-ink break-words">
+                <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 overflow-y-auto overflow-x-hidden max-h-[220px] text-[var(--text)]">
                   {externalSegments.map((seg, idx) => {
                     if (seg.type !== 'match') {
                       return <React.Fragment key={idx}>{seg.value}</React.Fragment>
@@ -350,6 +355,7 @@ export default function ResponsePanel({
                       <PlaceholderChip
                         key={idx}
                         value={seg.value}
+                        entityId={seg.entityId}
                         entityType={seg.entityType}
                         variant="restored"
                       />
