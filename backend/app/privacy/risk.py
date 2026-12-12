@@ -17,7 +17,20 @@ _VERDICTS = {
 _EMPTY_VERDICT = "Clean. No sensitive entities detected — nothing was masked."
 
 
-def compute_risk(entities: list[Entity], composed_len: int) -> RiskOut:
+def _entity_weight(entity_type: str, custom_weights: dict[str, int] | None) -> int:
+    """Resolve risk weight from built-in specs, custom rule weights, or fallback default."""
+    if entity_type in ENTITY_SPECS:
+        return ENTITY_SPECS[entity_type].weight
+    if custom_weights is not None:
+        return custom_weights.get(entity_type, 25)
+    return 25
+
+
+def compute_risk(
+    entities: list[Entity],
+    composed_len: int,
+    custom_weights: dict[str, int] | None = None,
+) -> RiskOut:
     """Compute bounded 0..100 risk score, band, entity counts, and verdict."""
     if not entities:
         return RiskOut(
@@ -29,7 +42,7 @@ def compute_risk(entities: list[Entity], composed_len: int) -> RiskOut:
             total_entities=0,
         )
 
-    score = min(100, sum(ENTITY_SPECS[e.entity_type].weight for e in entities))
+    score = min(100, sum(_entity_weight(e.entity_type, custom_weights) for e in entities))
     if score >= 75:
         band = "CRITICAL"
     elif score >= 50:

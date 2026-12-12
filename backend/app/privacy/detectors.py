@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Callable, Literal
+from typing import Callable, Literal, Sequence
 
 from app.privacy.types import ENTITY_SPECS
 from app.privacy.validators import (
@@ -15,6 +15,7 @@ from app.privacy.validators import (
     ssn_ok,
     verhoeff_ok,
 )
+from app.schemas import CustomRuleIn
 
 _DB_SCHEME_MAP: dict[str, str] = {
     "postgres": "DB_URI_POSTGRES",
@@ -38,6 +39,21 @@ _NAME_STOPLIST = frozenset(
 
 _STRIPE_GUARD_RE = re.compile(r"\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{16,}\b")
 _GITHUB_GUARD_RE = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\b")
+_CUSTOM_RULE_NAME_RE = re.compile(r"[A-Z][A-Z0-9_]{1,31}")
+_MAX_CUSTOM_RULES = 10
+_MAX_CUSTOM_PATTERN_LEN = 200
+_CUSTOM_RULE_PRIORITY = 92
+
+
+@dataclass(frozen=True)
+class CompiledCustomRule:
+    """Validated and compiled per-request custom detection rule."""
+
+    name: str
+    entity_type: str
+    category: str
+    weight: int
+    compiled: re.Pattern[str]
 
 
 @dataclass(frozen=True)
@@ -341,11 +357,66 @@ DETECTORS: list[Detector] = [
 ]
 
 
+def compile_custom_rules(
+    custom_rules: Sequence[CustomRuleIn | dict] | None,
+) -> list[CompiledCustomRule]:
+    """Validate and compile up to 10 user-defined regex detection rules."""
+    if not custom_rules:
+        return []
+    if len(custom_rules) > _MAX_CUSTOM_RULES:
+        raise ValueError(
+            f"At most {_MAX_CUSTOM_RULES} custom rules are allowed per request."
+        )
+
+    compiled_rules: list[CompiledCustomRule] = []
+    for raw_rule in custom_rules:
+        rule = (
+            CustomRuleIn.model_validate(raw_rule)
+            if isinstance(raw_rule, dict)
+            else raw_rule
+        )
+        name = rule.name.strip().upper()
+        if not _CUSTOM_RULE_NAME_RE.fullmatch(name):
+            raise ValueError(
+                f"Invalid custom rule name '{name}': must match ^[A-Z][A-Z0-9_]{{1,31}}$."
+            )
+        if not rule.pattern or not rule.pattern.strip():
+            raise ValueError(f"Custom rule '{name}' pattern must not be empty.")
+        if len(rule.pattern) > _MAX_CUSTOM_PATTERN_LEN:
+            raise ValueError(
+                f"Custom rule '{name}' pattern exceeds {_MAX_CUSTOM_PATTERN_LEN} characters."
+            )
+        try:
+            compiled = re.compile(rule.pattern, re.MULTILINE)
+        except re.error as exc:
+            raise ValueError(
+                f"Invalid regex pattern for custom rule '{name}': {exc}"
+            ) from exc
+        if compiled.search("") is not None:
+            raise ValueError(
+                f"Custom rule '{name}' pattern must not match an empty string."
+            )
+        compiled_rules.append(
+            CompiledCustomRule(
+                name=name,
+                entity_type=f"CUSTOM_{name}",
+                category=rule.category,
+                weight=rule.weight,
+                compiled=compiled,
+            )
+        )
+    return compiled_rules
+
+
 def _overlaps(a_start: int, a_end: int, b_start: int, b_end: int) -> bool:
     return a_start < b_end and b_start < a_end
 
 
-def detect_candidates(text: str, mode: str) -> list[Candidate]:
+def detect_candidates(
+    text: str,
+    mode: str,
+    compiled_custom_rules: Sequence[CompiledCustomRule] | None = None,
+) -> list[Candidate]:
     """Run all active detectors for the given mode and emit raw candidates."""
     candidates: list[Candidate] = []
     aadhaar_spaced_spans: list[tuple[int, int]] = []
@@ -464,6 +535,23 @@ def detect_candidates(text: str, mode: str) -> list[Candidate]:
                     entity_type=det.key,
                     priority=spec.priority,
                     detector_key=det.detector_id,
+                    value=val,
+                )
+            )
+
+    for crule in compiled_custom_rules or ():
+        for match in crule.compiled.finditer(text):
+            val = match.group(0)
+            start, end = match.span(0)
+            if not val or start == end:
+                continue
+            candidates.append(
+                Candidate(
+                    start=start,
+                    end=end,
+                    entity_type=crule.entity_type,
+                    priority=_CUSTOM_RULE_PRIORITY,
+                    detector_key="custom_rule",
                     value=val,
                 )
             )

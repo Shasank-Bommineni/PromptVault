@@ -4,9 +4,16 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Sequence
 
-from app.privacy.detectors import Candidate, detect_candidates
+from app.privacy.detectors import (
+    Candidate,
+    CompiledCustomRule,
+    compile_custom_rules,
+    detect_candidates,
+)
 from app.privacy.types import ENTITY_SPECS, Entity
+from app.schemas import CustomRuleIn
 
 _RESERVED_PLACEHOLDER_RE = re.compile(r"\[\[[A-Z0-9_]+\]\]")
 
@@ -41,7 +48,11 @@ class MaskResult:
     masking_mode: str = "TAG_MODE"
 
 
-def _make_shadow_decoy(entity_type: str, idx: int) -> str:
+def _make_shadow_decoy(
+    entity_type: str,
+    idx: int,
+    category: str | None = None,
+) -> str:
     """Generate a format-preserving non-colliding synthetic decoy for idx >= 1."""
     if entity_type == "AWS_ACCESS_KEY_ID":
         return f"AKIA99SHADOW{idx:04d}FAKE"
@@ -65,6 +76,10 @@ def _make_shadow_decoy(entity_type: str, idx: int) -> str:
         return f"1990-01-{(idx % 28) + 1:02d}"
     if entity_type == "ADDRESS":
         return f"{100 + idx} Shadow Canary Lane, Mockville, ST 0000{idx % 10}"
+    if category == "network":
+        return f"10.255.{(idx // 250) % 250}.{(idx * 7) % 250}"
+    if category == "pii":
+        return f"canary-pii-{idx:04d}-mock99"
     return f"sk-shadow-canary-{idx:04d}-mock99"
 
 
@@ -87,14 +102,24 @@ def mask(
     composed_text: str,
     mode: str = "developer",
     masking_mode: str = "TAG_MODE",
+    custom_rules: Sequence[CustomRuleIn | dict] | None = None,
 ) -> MaskResult:
     """Detect sensitive spans and replace them deterministically."""
+    compiled_custom = compile_custom_rules(custom_rules)
+    custom_by_type: dict[str, CompiledCustomRule] = {
+        rule.entity_type: rule for rule in compiled_custom
+    }
+
     warnings: list[str] = []
     reserved = set(_RESERVED_PLACEHOLDER_RE.findall(composed_text))
     if reserved:
         warnings.append("INPUT_CONTAINS_PLACEHOLDER_SYNTAX")
 
-    candidates = detect_candidates(composed_text, mode=mode)
+    candidates = detect_candidates(
+        composed_text,
+        mode=mode,
+        compiled_custom_rules=compiled_custom,
+    )
     accepted = _resolve_overlaps(candidates)
 
     counters: dict[str, int] = {}
@@ -108,6 +133,11 @@ def mask(
     cursor = 0
 
     for span in accepted:
+        if span.entity_type in ENTITY_SPECS:
+            category = ENTITY_SPECS[span.entity_type].category.value
+        else:
+            category = custom_by_type[span.entity_type].category
+
         key = (span.entity_type, span.value)
         if key in value_map:
             token = value_map[key]
@@ -115,7 +145,9 @@ def mask(
             if masking_mode == "SHADOW_TWIN":
                 while True:
                     shadow_counter += 1
-                    candidate_token = _make_shadow_decoy(span.entity_type, shadow_counter)
+                    candidate_token = _make_shadow_decoy(
+                        span.entity_type, shadow_counter, category=category
+                    )
                     if candidate_token not in used_tokens and candidate_token not in composed_text:
                         token = candidate_token
                         break
@@ -136,13 +168,12 @@ def mask(
         parts.append(token)
         cursor = span.end
 
-        spec = ENTITY_SPECS[span.entity_type]
         entities.append(
             Entity(
                 placeholder=token,
                 entity_type=span.entity_type,
                 detector=span.detector_key,
-                category=spec.category.value,
+                category=category,
                 start=span.start,
                 end=span.end,
                 length=span.end - span.start,
