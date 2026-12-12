@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { AlertOctagon, ChevronRight, RefreshCw } from 'lucide-react'
+import { AlertOctagon, RefreshCw } from 'lucide-react'
 import AuditLog from './components/AuditLog.jsx'
 import Header from './components/Header.jsx'
 import RawInputPanel from './components/RawInputPanel.jsx'
@@ -61,8 +61,6 @@ export default function App() {
 
   const [securityModalOpen, setSecurityModalOpen] = useState(false)
 
-  const inFlight = loading || sanitizing
-
   const handleOpenSecurityProof = () => {
     setSecurityModalOpen(true)
     triggerSelfTest()
@@ -75,7 +73,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-ground text-ink">
       <Header
         mode={mode}
         onModeChange={setModeAndResanitize}
@@ -90,16 +88,16 @@ export default function App() {
       />
 
       {backendOffline && (
-        <div className="bg-crimson/15 border-b border-crimson/40 px-6 py-2.5">
+        <div className="bg-coralTint border-b border-coral/40 px-5 py-2">
           <div className="mx-auto max-w-[1800px] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-crimson font-medium">
+            <div className="flex items-center gap-2 text-coral font-medium">
               <AlertOctagon className="w-4 h-4 shrink-0" />
-              <span>Backend offline — run start-backend.ps1</span>
+              <span>Backend offline: run start-backend.ps1</span>
             </div>
             <button
               type="button"
               onClick={retryHealth}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-crimson/50 text-crimson hover:bg-crimson/15 font-medium transition-colors duration-150 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-coral/50 text-coral hover:bg-surface font-medium transition-colors duration-150 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Retry</span>
@@ -108,24 +106,8 @@ export default function App() {
         </div>
       )}
 
-      <main className="flex-1 mx-auto w-full max-w-[1800px] px-6 py-6">
-        <div className="hidden xl:flex items-center justify-center gap-2 mb-3 text-[11px] font-mono text-muted">
-          <span>Local Browser</span>
-          <ChevronRight
-            className={`w-4 h-4 transition-colors duration-150 ${
-              inFlight ? 'text-cyan animate-pulse' : 'text-[#2A3548]'
-            }`}
-          />
-          <span>Sanitized Proxy (127.0.0.1:8000)</span>
-          <ChevronRight
-            className={`w-4 h-4 transition-colors duration-150 ${
-              inFlight ? 'text-cyan animate-pulse' : 'text-[#2A3548]'
-            }`}
-          />
-          <span>Local Re-Hydration</span>
-        </div>
-
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <main className="flex-1 mx-auto w-full max-w-[1800px] px-5 py-5">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
           <RawInputPanel
             text={text}
             onTextChange={setText}
@@ -183,10 +165,6 @@ export default function App() {
           onExportAudit={downloadComplianceReport}
           onPurge={purge}
         />
-
-        <footer className="mt-8 pb-4 text-center text-xs text-dim">
-          PromptVault never stores, logs, or transmits your raw data. Mapping lives in RAM and dies in 30 minutes.
-        </footer>
       </main>
 
       <SecurityProofModal

@@ -343,7 +343,7 @@ export function useAnalyze() {
       setBackendOffline(false)
       const allPassed = res?.passed === res?.total
       addToast(
-        `Firewall verified · ${res.passed}/${res.total} adversarial probes passed`,
+        `Self-test: ${res.passed}/${res.total} probes passed`,
         allPassed ? 'success' : 'warn'
       )
       return res
@@ -387,7 +387,7 @@ export function useAnalyze() {
         link.remove()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
 
-        addToast(`Compliance certificate exported (${filename})`, 'success')
+        addToast(`Exported ${filename}`, 'success')
         return true
       } catch (err) {
         if (err?.code === 'NETWORK_ERROR') {
@@ -442,7 +442,7 @@ export function useAnalyze() {
         })
       }
       await Promise.all([refreshVaultStats(), refreshAudit(), apiGetHealth().then(setHealth).catch(() => {})])
-      addToast('Response restored locally · 0 real bytes leaked', 'success')
+      addToast('Response restored locally (0 real bytes leaked)', 'success')
     } catch (err) {
       setError(err)
       if (err?.code === 'NETWORK_ERROR') {
@@ -489,7 +489,7 @@ export function useAnalyze() {
       setVaultStats({ entries: 0, age_seconds: 0, ttl_remaining: 0 })
       setSessionEntities([])
       await Promise.all([refreshAudit(), apiGetHealth().then(setHealth).catch(() => {})])
-      addToast(`Vault purged · ${res.purged} placeholders destroyed`, 'warn')
+      addToast(`Vault purged (${res.purged} destroyed)`, 'warn')
     } catch (err) {
       addToast(err?.message || 'Failed to purge vault', 'error')
     }

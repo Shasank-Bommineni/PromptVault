@@ -8,7 +8,6 @@ import {
   FileText,
   Loader2,
   Plus,
-  ScanSearch,
   Send,
   Upload,
   X
@@ -25,10 +24,16 @@ const ACCEPTED_FILE_EXTENSIONS =
 
 const RULE_CATEGORIES = ['secret', 'credential', 'pii', 'network']
 
+const PRESET_SHORT_LABELS = {
+  aws_config: 'AWS + Postgres',
+  patient_record: 'Patient Record',
+  startup_commit: 'Startup Commit'
+}
+
 const TASK_OPTIONS = [
   { value: 'explain', label: 'Explain' },
   { value: 'fix_code', label: 'Fix Code' },
-  { value: 'review', label: 'Security Review' },
+  { value: 'review', label: 'Review' },
   { value: 'summarize', label: 'Summarize' },
   { value: 'custom', label: 'Custom' }
 ]
@@ -38,31 +43,31 @@ function validateCustomRule(name, pattern, existingRules) {
   if (!RULE_NAME_RE.test(cleanName)) {
     return {
       field: 'name',
-      message: 'Name must be 2–32 chars (A–Z, 0–9, _), starting with a letter.'
+      message: 'Use 2-32 chars (A-Z, 0-9, _), starting with a letter.'
     }
   }
   if (existingRules.some((r) => r.name === cleanName)) {
     return {
       field: 'name',
-      message: `Rule CUSTOM_${cleanName} already exists.`
+      message: `CUSTOM_${cleanName} already exists.`
     }
   }
   if (existingRules.length >= MAX_CUSTOM_RULES) {
     return {
       field: 'name',
-      message: `Maximum ${MAX_CUSTOM_RULES} custom rules allowed.`
+      message: `Max ${MAX_CUSTOM_RULES} custom rules.`
     }
   }
   if (!pattern || !pattern.trim()) {
     return {
       field: 'pattern',
-      message: 'Regex pattern must not be empty.'
+      message: 'Pattern is required.'
     }
   }
   if (pattern.length > MAX_PATTERN_CHARS) {
     return {
       field: 'pattern',
-      message: `Pattern cannot exceed ${MAX_PATTERN_CHARS} characters.`
+      message: `Max ${MAX_PATTERN_CHARS} characters.`
     }
   }
   if (!/^\(\?[imsxauL]+\)/.test(pattern) && !/\(\?P</.test(pattern)) {
@@ -71,13 +76,13 @@ function validateCustomRule(name, pattern, existingRules) {
       if (re.test('')) {
         return {
           field: 'pattern',
-          message: 'Pattern must not match an empty string.'
+          message: 'Pattern cannot match empty text.'
         }
       }
     } catch {
       return {
         field: 'pattern',
-        message: 'Invalid regular expression syntax.'
+        message: 'Invalid regular expression.'
       }
     }
   }
@@ -134,28 +139,22 @@ export default function RawInputPanel({
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : ''
       if (content.includes('\0')) {
-        onNotify?.(
-          `Binary file rejected (${file.name}) — upload plain text or code`,
-          'error'
-        )
+        onNotify?.(`Binary file rejected (${file.name})`, 'error')
         return
       }
       if (content.length > MAX_CHARS) {
         onNotify?.(
-          `File "${file.name}" exceeds ${MAX_CHARS.toLocaleString()} chars (${content.length.toLocaleString()} chars)`,
+          `File "${file.name}" exceeds ${MAX_CHARS.toLocaleString()} chars`,
           'error'
         )
         return
       }
       onTextChange(content)
       onLoadedFileNameChange?.(file.name)
-      onNotify?.(
-        `Loaded ${file.name} (${content.length.toLocaleString()} chars)`,
-        'success'
-      )
+      onNotify?.(`Loaded ${file.name}`, 'success')
     }
     reader.onerror = () => {
-      onNotify?.('Unable to read selected file', 'error')
+      onNotify?.('Unable to read file', 'error')
     }
     reader.readAsText(file)
   }
@@ -211,7 +210,7 @@ export default function RawInputPanel({
         onNotify?.('Pasted from clipboard', 'success')
       }
     } catch {
-      onNotify?.('Clipboard access denied — press Ctrl+V inside the editor', 'warn')
+      onNotify?.('Clipboard access denied; use Ctrl+V', 'warn')
     }
   }
 
@@ -258,9 +257,8 @@ export default function RawInputPanel({
   return (
     <Panel
       id="panel-raw-input"
-      title="1 · RAW INPUT"
-      dotColor="crimson"
-      meta={`${charCount.toLocaleString()} chars · ${lineCount} lines`}
+      title="Input"
+      meta={`${charCount.toLocaleString()} chars, ${lineCount} lines`}
       headerRight={
         <div className="flex items-center gap-1.5">
           <input
@@ -269,21 +267,21 @@ export default function RawInputPanel({
             accept={ACCEPTED_FILE_EXTENSIONS}
             onChange={handleFileInputChange}
             className="sr-only"
-            aria-label="Upload file for sanitization"
+            aria-label="Upload file"
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            title="Upload .env, code, config, or log file (max 50,000 chars)"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-raised border border-line hover:border-lineStrong text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+            title="Upload text or code file"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Upload file</span>
+            <span>Upload</span>
           </button>
           <button
             type="button"
             onClick={handlePaste}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-raised border border-line hover:border-lineStrong text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
             <span>Paste</span>
@@ -294,11 +292,11 @@ export default function RawInputPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <span
-              className={`font-mono text-[11px] ${
-                nearLimit ? 'text-amber-300 font-semibold' : 'text-muted'
+              className={`font-mono text-xs tabular-nums ${
+                nearLimit ? 'text-accent font-semibold' : 'text-dim'
               }`}
             >
-              {charCount.toLocaleString()} / {MAX_CHARS.toLocaleString()} chars
+              {`${charCount.toLocaleString()} / ${MAX_CHARS.toLocaleString()}`}
             </span>
             <button
               type="button"
@@ -316,10 +314,9 @@ export default function RawInputPanel({
               type="button"
               onClick={onSanitizeOnly}
               disabled={!text.trim() || sanitizing || loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cyan/50 text-cyan hover:bg-cyan/10 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors duration-150 cursor-pointer"
+              className="px-3 py-1.5 rounded-md border border-plum bg-plumTint text-ink hover:bg-plum/40 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors duration-150 cursor-pointer"
             >
-              <ScanSearch className="w-3.5 h-3.5" />
-              <span>Mask only</span>
+              Mask Only
             </button>
 
             <button
@@ -327,12 +324,12 @@ export default function RawInputPanel({
               onClick={onAnalyze}
               disabled={!canSubmit}
               aria-busy={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald hover:bg-emerald/90 text-bg font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed shadow-glow transition-all duration-150 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-accent text-ground hover:opacity-90 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150 cursor-pointer"
             >
               {loading ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Sanitizing…</span>
+                  <span>Sending...</span>
                 </>
               ) : (
                 <>
@@ -345,33 +342,29 @@ export default function RawInputPanel({
         </div>
       }
     >
-      <div className="mb-3">
-        <div className="text-[11px] uppercase tracking-wider text-muted font-medium mb-1.5">
-          Load a sample leak
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      {samples.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 mb-3">
+          <span className="text-xs text-dim mr-1">Samples:</span>
           {samples.map((s) => (
             <button
               key={s.id}
               type="button"
+              title={s.subtitle}
               onClick={() => onLoadSample(s.id)}
-              className="text-left p-2 rounded-lg bg-raised border border-line hover:border-lineStrong hover:bg-raised/80 transition-colors duration-150 cursor-pointer"
+              className="px-2.5 py-1 rounded-md bg-well border border-line hover:border-lineStrong hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
             >
-              <div className="text-xs font-medium text-ink truncate">{s.title}</div>
-              <div className="text-[11px] text-muted truncate">{s.subtitle}</div>
+              {PRESET_SHORT_LABELS[s.id] || s.title}
             </button>
           ))}
         </div>
-      </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <label className="text-[11px] text-muted uppercase tracking-wider font-medium">
-          Task
-        </label>
         <select
+          aria-label="Task"
           value={task}
           onChange={(e) => onTaskChange(e.target.value)}
-          className="bg-bg border border-line rounded-md px-2.5 py-1 text-xs text-ink focus:outline-none focus:border-emerald/60"
+          className="bg-well border border-line rounded-md px-2.5 py-1 text-xs text-ink focus:outline-none focus:border-accent"
         >
           {TASK_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -383,8 +376,8 @@ export default function RawInputPanel({
           type="text"
           value={instruction}
           onChange={(e) => onInstructionChange(e.target.value)}
-          placeholder="Optional prompt instruction (also sanitized locally)…"
-          className="flex-1 min-w-[180px] bg-bg border border-line rounded-md px-2.5 py-1 text-xs text-ink placeholder:text-dim focus:outline-none focus:border-emerald/60"
+          placeholder="Instruction (optional)"
+          className="flex-1 min-w-[160px] bg-well border border-line rounded-md px-2.5 py-1 text-xs text-ink placeholder:text-dim focus:outline-none focus:border-accent"
         />
       </div>
 
@@ -393,23 +386,23 @@ export default function RawInputPanel({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative flex-1 flex flex-col min-h-0 rounded-lg transition-colors duration-150 ${
-          isDragging ? 'ring-2 ring-emerald/70 bg-emerald/5' : ''
+        className={`relative flex-1 flex flex-col min-h-0 rounded-md ${
+          isDragging ? 'ring-2 ring-accent' : ''
         }`}
       >
         {loadedFileName && (
-          <div className="flex items-center justify-between gap-2 mb-2 px-2.5 py-1 rounded-md bg-raised border border-line text-[11px] font-mono text-cyan">
+          <div className="flex items-center justify-between gap-2 mb-2 px-2.5 py-1 rounded-md bg-well border border-line text-xs font-mono text-muted">
             <span className="inline-flex items-center gap-1.5 min-w-0">
-              <FileText className="w-3.5 h-3.5 shrink-0" />
+              <FileText className="w-3.5 h-3.5 shrink-0 text-accent" />
               <span className="truncate">{loadedFileName}</span>
             </span>
             <button
               type="button"
               onClick={() => onLoadedFileNameChange?.('')}
-              aria-label="Clear loaded filename"
+              aria-label="Clear filename"
               className="text-muted hover:text-ink transition-colors duration-150 cursor-pointer shrink-0"
             >
-              <X className="w-3 h-3" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
@@ -418,34 +411,29 @@ export default function RawInputPanel({
           rows={17}
           value={text}
           onChange={handleEditorChange}
-          placeholder="Paste or drop .env, code, config, DB URIs, API keys, or customer PII here…"
-          className={`w-full flex-1 font-mono text-[13px] leading-relaxed bg-[#05070C] border rounded-lg p-3 text-ink placeholder:text-dim resize-y focus:outline-none ${
-            isDragging
-              ? 'border-emerald'
-              : 'border-line focus:border-lineStrong'
+          placeholder="Paste or drop code, .env, DB URIs, keys, or PII..."
+          className={`w-full flex-1 font-mono text-[13px] leading-relaxed bg-well border rounded-md p-3 text-ink placeholder:text-dim resize-y focus:outline-none ${
+            isDragging ? 'border-accent' : 'border-line focus:border-accent'
           }`}
         />
 
         {isDragging && (
-          <div className="pointer-events-none absolute inset-0 rounded-lg border-2 border-dashed border-emerald bg-bg/85 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1.5 p-4 text-center">
-            <Upload className="w-6 h-6 text-emerald" />
-            <span className="text-xs font-semibold text-emerald">
-              Drop file to load locally
-            </span>
-            <span className="text-[11px] font-mono text-muted">
-              Plain text / code up to 50,000 chars · binary files rejected
+          <div className="pointer-events-none absolute inset-0 rounded-md border-2 border-dashed border-accent bg-ground/90 flex flex-col items-center justify-center gap-1.5 p-4 text-center">
+            <Upload className="w-5 h-5 text-accent" />
+            <span className="text-xs font-medium text-accent">
+              Drop text or code file
             </span>
           </div>
         )}
       </div>
 
-      <div className="mt-3 rounded-lg border border-line bg-raised/40 overflow-hidden">
+      <div className="mt-3 pt-2 border-t border-line">
         <button
           type="button"
           onClick={() => setRulesOpen((prev) => !prev)}
           aria-expanded={rulesOpen}
           aria-controls="custom-rules-drawer"
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-raised/70 transition-colors duration-150 cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 py-1 text-left text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
         >
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
             {rulesOpen ? (
@@ -453,28 +441,28 @@ export default function RawInputPanel({
             ) : (
               <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
             )}
-            <span>Custom Policy Rules ({customRules.length})</span>
+            <span>{`Custom Rules (${customRules.length})`}</span>
           </span>
-          <span className="text-[11px] font-mono text-muted">
-            {customRules.length > 0
-              ? `${customRules.length}/${MAX_CUSTOM_RULES} active`
-              : 'regex detector'}
-          </span>
+          {customRules.length > 0 && (
+            <span className="text-xs font-mono text-dim tabular-nums">
+              {`${customRules.length}/${MAX_CUSTOM_RULES}`}
+            </span>
+          )}
         </button>
 
         {rulesOpen && (
           <div
             id="custom-rules-drawer"
-            className="px-3 pb-3 pt-2 border-t border-line space-y-2.5 bg-bg/40"
+            className="pt-2.5 space-y-2.5"
           >
             <form onSubmit={handleAddRule} noValidate className="space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label
                     htmlFor="custom-rule-name"
-                    className="block text-[10px] uppercase tracking-wider text-muted font-medium mb-1"
+                    className="block text-xs text-muted mb-1"
                   >
-                    Name
+                    Rule name
                   </label>
                   <input
                     ref={ruleNameInputRef}
@@ -499,14 +487,14 @@ export default function RawInputPanel({
                         ? 'custom-rule-error'
                         : undefined
                     }
-                    className="w-full bg-[#05070C] border border-line rounded-md px-2.5 py-1 font-mono text-xs text-ink placeholder:text-dim focus:outline-none focus:border-cyan/60"
+                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 font-mono text-xs text-ink placeholder:text-dim focus:outline-none focus:border-accent"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="custom-rule-category"
-                    className="block text-[10px] uppercase tracking-wider text-muted font-medium mb-1"
+                    className="block text-xs text-muted mb-1"
                   >
                     Category
                   </label>
@@ -514,7 +502,7 @@ export default function RawInputPanel({
                     id="custom-rule-category"
                     value={ruleCategory}
                     onChange={(e) => setRuleCategory(e.target.value)}
-                    className="w-full bg-[#05070C] border border-line rounded-md px-2.5 py-1 text-xs text-ink focus:outline-none focus:border-cyan/60"
+                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 text-xs text-ink focus:outline-none focus:border-accent"
                   >
                     {RULE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -529,9 +517,9 @@ export default function RawInputPanel({
                 <div className="flex-1 min-w-0">
                   <label
                     htmlFor="custom-rule-pattern"
-                    className="block text-[10px] uppercase tracking-wider text-muted font-medium mb-1"
+                    className="block text-xs text-muted mb-1"
                   >
-                    Regex Pattern
+                    Regex pattern
                   </label>
                   <input
                     ref={rulePatternInputRef}
@@ -558,16 +546,16 @@ export default function RawInputPanel({
                         ? 'custom-rule-error'
                         : undefined
                     }
-                    className="w-full bg-[#05070C] border border-line rounded-md px-2.5 py-1 font-mono text-xs text-ink placeholder:text-dim focus:outline-none focus:border-cyan/60"
+                    className="w-full bg-well border border-line rounded-md px-2.5 py-1 font-mono text-xs text-ink placeholder:text-dim focus:outline-none focus:border-accent"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1 px-3 py-1 rounded-md border border-cyan/50 bg-cyan/10 text-cyan hover:bg-cyan/20 text-xs font-medium transition-colors duration-150 cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-1 px-3 py-1 rounded-md bg-plum text-ink hover:opacity-90 text-xs font-medium transition-opacity duration-150 cursor-pointer shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Rule</span>
+                  <span>Add</span>
                 </button>
               </div>
 
@@ -575,7 +563,7 @@ export default function RawInputPanel({
                 <p
                   id="custom-rule-error"
                   role="alert"
-                  className="flex items-center gap-1.5 text-[11px] text-crimson font-medium"
+                  className="flex items-center gap-1.5 text-xs text-coral font-medium"
                 >
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{ruleValidation.message}</span>
@@ -588,18 +576,15 @@ export default function RawInputPanel({
                 {customRules.map((rule) => (
                   <span
                     key={rule.id}
-                    title={`${rule.category} · /${rule.pattern}/`}
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cyan/10 border border-cyan/30 text-cyan text-[11px] font-mono max-w-full"
+                    title={`${rule.category}: /${rule.pattern}/`}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-plumTint border border-plum/50 text-ink text-xs font-mono max-w-full"
                   >
-                    <span className="truncate">CUSTOM_{rule.name}</span>
-                    <span className="text-[10px] text-muted">
-                      {rule.category}
-                    </span>
+                    <span className="truncate">{`CUSTOM_${rule.name}`}</span>
                     <button
                       type="button"
                       onClick={() => onRemoveCustomRule?.(rule.id)}
-                      aria-label={`Remove rule CUSTOM_${rule.name}`}
-                      className="text-muted hover:text-crimson transition-colors duration-150 cursor-pointer shrink-0"
+                      aria-label={`Remove CUSTOM_${rule.name}`}
+                      className="text-muted hover:text-coral transition-colors duration-150 cursor-pointer shrink-0"
                     >
                       <X className="w-3 h-3" />
                     </button>
