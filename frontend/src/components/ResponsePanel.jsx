@@ -224,7 +224,7 @@ export default function ResponsePanel({
           role="tabpanel"
           aria-labelledby={activeTabId}
           tabIndex={0}
-          className="flex-1 min-h-0 flex items-center justify-center rounded-md bg-well p-6 text-center"
+          className="flex-1 min-h-0 flex items-center justify-center p-4 text-center"
         >
           <p className="text-xs text-dim">
             Run Sanitize &amp; ask Gemini to view output.
@@ -240,7 +240,7 @@ export default function ResponsePanel({
         role="tabpanel"
         aria-labelledby={activeTabId}
         tabIndex={0}
-        className="flex-1 min-h-0 bg-well border border-line rounded-md p-3.5 overflow-y-auto overflow-x-hidden text-[var(--text)]"
+        className="flex-1 min-h-0 p-4 overflow-y-auto overflow-x-hidden text-[var(--text)]"
       >
         <MarkdownOutput
           rawMarkdown={
@@ -366,7 +366,7 @@ export default function ResponsePanel({
       }
     >
       {warnings.length > 0 && (
-        <div className="shrink-0 flex flex-wrap items-center gap-1.5 mb-2.5">
+        <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-4 pt-3">
           {warnings.map((w) => (
             <span
               key={w}
