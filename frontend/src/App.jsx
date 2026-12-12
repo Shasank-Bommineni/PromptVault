@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { AlertOctagon, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import AuditLog from './components/AuditLog.jsx'
 import { EntityLinkProvider } from './components/EntityLinkContext.jsx'
@@ -11,6 +11,7 @@ import SecurityProofModal from './components/SecurityProofModal.jsx'
 import StatStrip from './components/StatStrip.jsx'
 import Toast from './components/Toast.jsx'
 import { useAnalyze } from './hooks/useAnalyze.js'
+import { getStats } from './lib/stats.js'
 
 function PanelConnector({ label, direction = 'right' }) {
   const Icon = direction === 'left' ? ChevronLeft : ChevronRight
@@ -142,9 +143,10 @@ export default function App() {
     setOutboundDrawerOpen(true)
   }
 
-  const uniqueSecretsCount = new Set(
-    (sanitizeResult?.entities || []).map((e) => e.placeholder).filter(Boolean)
-  ).size
+  const stats = useMemo(
+    () => getStats(sanitizeResult, analyzeResult, vaultStats),
+    [sanitizeResult, analyzeResult, vaultStats]
+  )
 
   const composedLocal = instruction?.trim()
     ? `${instruction.trim()}\n\n${text}`
@@ -160,7 +162,7 @@ export default function App() {
         onMaskingModeChange={setMaskingModeAndResanitize}
         health={health}
         risk={sanitizeResult?.risk}
-        secretCount={uniqueSecretsCount}
+        stats={stats}
         loading={loading}
         selfTestLoading={selfTestLoading}
         onVerifyFirewall={handleOpenSecurityProof}
@@ -196,7 +198,11 @@ export default function App() {
           presentationMode ? 'max-w-none' : 'max-w-[1800px]'
         }`}
       >
-        <EntityLinkProvider entities={linkEntities} composedLocal={composedLocal}>
+        <EntityLinkProvider
+          entities={linkEntities}
+          composedLocal={composedLocal}
+          occurrencesByPlaceholder={stats.occurrencesByPlaceholder}
+        >
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] gap-y-2 xl:gap-x-3">
             <RawInputPanel
               text={text}
@@ -221,12 +227,14 @@ export default function App() {
               loadedFileName={loadedFileName}
               onLoadedFileNameChange={setLoadedFileName}
               analyzeRunSeq={analyzeRunSeq}
+              stats={stats}
             />
 
             <PanelConnector label="mask →" direction="right" />
 
             <SanitizedPanel
               sanitizeResult={sanitizeResult}
+              stats={stats}
               activeTab={sanitizedTab}
               onTabChange={setSanitizedTab}
               onNotify={addToast}
@@ -247,14 +255,14 @@ export default function App() {
               onNotify={addToast}
               onRehydrateExternal={rehydrateExternal}
               sessionEntities={sessionEntities}
-              vaultEntries={vaultStats?.entries ?? 0}
+              stats={stats}
             />
           </div>
         </EntityLinkProvider>
 
         <StatStrip
           sanitizeResult={sanitizeResult}
-          analyzeResult={analyzeResult}
+          stats={stats}
           vaultStats={vaultStats}
           onViewOutboundJson={handleViewOutboundJson}
           onExportCertificate={downloadComplianceReport}

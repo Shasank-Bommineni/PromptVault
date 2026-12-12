@@ -25,15 +25,10 @@ export function useEntityLink() {
   return useContext(EntityLinkContext)
 }
 
-function buildEntityMetaMap(entities, composedLocal) {
+function buildEntityMetaMap(entities, composedLocal, occurrencesByPlaceholder) {
   const map = new Map()
   for (const ent of entities || []) {
-    if (!ent?.placeholder) continue
-    const existing = map.get(ent.placeholder)
-    if (existing) {
-      existing.count += 1
-      continue
-    }
+    if (!ent?.placeholder || map.has(ent.placeholder)) continue
     let maskedOriginal = '••••'
     if (
       composedLocal &&
@@ -51,7 +46,7 @@ function buildEntityMetaMap(entities, composedLocal) {
       entityType: ent.entity_type,
       maskedOriginal,
       fakeValue: ent.placeholder,
-      count: 1
+      count: occurrencesByPlaceholder?.get(ent.placeholder) || 1
     })
   }
   return map
@@ -100,14 +95,15 @@ function EntityHoverCard({ meta, x, y }) {
 export function EntityLinkProvider({
   entities,
   composedLocal,
+  occurrencesByPlaceholder,
   children
 }) {
   const [hovered, setHovered] = useState(null)
   const [pinnedEntityId, setPinnedEntityId] = useState(null)
 
   const entityMetaMap = useMemo(
-    () => buildEntityMetaMap(entities, composedLocal),
-    [entities, composedLocal]
+    () => buildEntityMetaMap(entities, composedLocal, occurrencesByPlaceholder),
+    [entities, composedLocal, occurrencesByPlaceholder]
   )
 
   useEffect(() => {

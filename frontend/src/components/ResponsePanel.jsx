@@ -11,7 +11,7 @@ import MarkdownOutput from './MarkdownOutput.jsx'
 import Panel from './Panel.jsx'
 import PlaceholderChip from './PlaceholderChip.jsx'
 import { useReducedMotion } from '../hooks/useReducedMotion.js'
-import { splitByTerms, splitRestoredOutput } from '../lib/highlight.js'
+import { splitRestoredOutput } from '../lib/highlight.js'
 import { buildPlaceholderRestoreMap } from '../lib/markdown.js'
 
 export default function ResponsePanel({
@@ -24,7 +24,7 @@ export default function ResponsePanel({
   onNotify,
   onRehydrateExternal,
   sessionEntities = [],
-  vaultEntries = 0
+  stats
 }) {
   const reducedMotion = useReducedMotion()
   const [rehydrateOpen, setRehydrateOpen] = useState(false)
@@ -105,42 +105,9 @@ export default function ResponsePanel({
     [analyzeResult, entities, composedLocal]
   )
 
-  const restoredTotal = analyzeResult?.rehydration?.replaced ?? 0
-  const uniqueRestored = useMemo(() => {
-    if (!analyzeResult || restoredTotal <= 0) return 0
-    const raw = analyzeResult.raw_response_text || ''
-    const uniquePlaceholders = Array.from(
-      new Set(entities.map((e) => e.placeholder).filter(Boolean))
-    )
-    if (uniquePlaceholders.length === 0) return 0
-    const matched = new Set()
-    for (const seg of splitByTerms(raw, uniquePlaceholders)) {
-      if (seg.type === 'match') {
-        matched.add(seg.value)
-      }
-    }
-    if (!isShadowTwin && matched.size < uniquePlaceholders.length) {
-      const normLookup = new Map(
-        uniquePlaceholders.map((p) => [
-          p.startsWith('[[') && p.endsWith(']]')
-            ? p.slice(2, -2).trim().toUpperCase()
-            : p.trim().toUpperCase(),
-          p
-        ])
-      )
-      const tolerantRe =
-        /\[\s*\[\s*[A-Za-z0-9_]+?\s*\]\s*\]|\[\s*[A-Za-z0-9_]+_\d+\s*\]|\b[A-Za-z][A-Za-z0-9_]*_\d+\b/g
-      for (const m of raw.matchAll(tolerantRe)) {
-        const inner = m[0]
-          .replace(/^\[+\s*|\s*\]+$/g, '')
-          .trim()
-          .toUpperCase()
-        const canonical = normLookup.get(inner)
-        if (canonical) matched.add(canonical)
-      }
-    }
-    return Math.min(matched.size, restoredTotal)
-  }, [analyzeResult, entities, isShadowTwin, restoredTotal])
+  const restoredTotal = stats?.restoredTotal ?? 0
+  const uniqueRestored = stats?.restoredUnique ?? 0
+  const vaultEntries = stats?.vaultEntries ?? 0
 
   const restoredTerms = []
   const restoredMeta = new Map()

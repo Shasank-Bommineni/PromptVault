@@ -41,7 +41,7 @@ export default function Header({
   onMaskingModeChange,
   health,
   risk,
-  secretCount = 0,
+  stats,
   loading,
   selfTestLoading,
   onVerifyFirewall,
@@ -86,9 +86,7 @@ export default function Header({
     : 'Backend offline: run start-backend.ps1'
 
   const hasRisk = risk && risk.score !== undefined && risk.score !== null
-  const resolvedSecrets = hasRisk
-    ? secretCount || risk.total_entities || 0
-    : 0
+  const resolvedSecrets = hasRisk ? stats?.unique ?? 0 : 0
   const severityColor = hasRisk ? riskTone(risk.band) : 'var(--text-faint)'
   const severityWidth = hasRisk
     ? `${Math.max(risk.score > 0 ? 6 : 0, Math.min(100, risk.score))}%`

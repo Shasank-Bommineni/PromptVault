@@ -14,6 +14,7 @@ const CATEGORY_BADGES = {
 
 export default function SanitizedPanel({
   sanitizeResult,
+  stats,
   activeTab,
   onTabChange,
   onNotify,
@@ -26,6 +27,8 @@ export default function SanitizedPanel({
   const lastAnimatedRunRef = useRef(0)
 
   const entities = sanitizeResult?.entities || []
+  const uniqueEntities = stats?.uniqueEntities || []
+  const uniqueCount = stats?.unique ?? 0
   const entityLookup = new Map(entities.map((e) => [e.placeholder, e]))
   const isShadowTwin = sanitizeResult?.masking_mode === 'SHADOW_TWIN'
 
@@ -140,7 +143,7 @@ export default function SanitizedPanel({
     }
 
     if (activeTab === 'entities') {
-      if (entities.length === 0) {
+      if (uniqueEntities.length === 0) {
         return (
           <div
             id="sanitized-tabpanel-entities"
@@ -188,13 +191,13 @@ export default function SanitizedPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/60">
-                {entities.map((ent, idx) => {
+                {uniqueEntities.map((ent, idx) => {
                   const catClass =
                     CATEGORY_BADGES[ent.category] ||
                     'bg-raised text-muted border-line'
                   return (
                     <tr
-                      key={`${ent.placeholder}-${ent.start}-${ent.end}-${idx}`}
+                      key={`${ent.placeholder}-${idx}`}
                       className="hover:bg-surface/60"
                     >
                       <th
@@ -215,7 +218,12 @@ export default function SanitizedPanel({
                             : 'text-[var(--text)]'
                         }`}
                       >
-                        {ent.entity_type}
+                        <span>{ent.entity_type}</span>
+                        {ent.occurrences > 1 && (
+                          <span className="ml-1.5 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
+                            {`×${ent.occurrences}`}
+                          </span>
+                        )}
                       </td>
                       <td className="px-2.5 py-2 align-top whitespace-nowrap">
                         <span
@@ -290,7 +298,6 @@ export default function SanitizedPanel({
   }
 
   const leakPassed = sanitizeResult?.leak_guard?.passed
-  const scanned = sanitizeResult?.leak_guard?.scanned_values ?? 0
 
   return (
     <Panel
@@ -353,7 +360,7 @@ export default function SanitizedPanel({
                   : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
               }`}
             >
-              {`Entities (${entities.length})`}
+              {`Entities (${uniqueCount})`}
             </button>
           </div>
           <button
@@ -410,8 +417,8 @@ export default function SanitizedPanel({
           {sanitizeResult ? (
             leakPassed ? (
               <span className="font-sans text-sage font-medium">
-                {`Outbound check passed · 0 of ${scanned} ${
-                  scanned === 1 ? 'secret' : 'secrets'
+                {`Outbound check passed · 0 of ${uniqueCount} ${
+                  uniqueCount === 1 ? 'secret' : 'secrets'
                 } in request`}
               </span>
             ) : (

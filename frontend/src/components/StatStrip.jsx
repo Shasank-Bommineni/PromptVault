@@ -26,17 +26,14 @@ function StatBlock({ value, label, hero = false, live }) {
 
 export default function StatStrip({
   sanitizeResult,
-  analyzeResult,
+  stats,
   vaultStats,
   onViewOutboundJson,
   onExportCertificate
 }) {
-  const entities = sanitizeResult?.entities || []
-  const uniqueMasked = new Set(
-    entities.map((e) => e.placeholder).filter(Boolean)
-  ).size
-  const restoredTotal = analyzeResult?.rehydration?.replaced ?? 0
-  const vaultEntries = vaultStats?.entries ?? 0
+  const uniqueMasked = stats?.unique ?? 0
+  const restoredTotal = stats?.restoredTotal ?? 0
+  const vaultEntries = stats?.vaultEntries ?? 0
   const ttlRemaining = vaultStats?.ttl_remaining ?? 0
   const complianceFrameworks =
     sanitizeResult?.risk?.compliance_frameworks || []

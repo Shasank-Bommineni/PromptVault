@@ -177,7 +177,8 @@ export default function RawInputPanel({
   onRemoveCustomRule,
   loadedFileName = '',
   onLoadedFileNameChange,
-  analyzeRunSeq = 0
+  analyzeRunSeq = 0,
+  stats
 }) {
   const fileInputRef = useRef(null)
   const ruleNameInputRef = useRef(null)
@@ -219,6 +220,8 @@ export default function RawInputPanel({
     [text, secretSpans]
   )
   const secretCount = secretSpans.length
+  const matchCount = stats?.matches ?? 0
+  const uniqueCount = stats?.unique ?? 0
 
   const syncScroll = useCallback(() => {
     if (!textareaRef.current || !backdropRef.current) return
@@ -466,9 +469,13 @@ export default function RawInputPanel({
       statusText="Stays on this device"
       meta={`${charCount.toLocaleString()} chars, ${lineCount} lines`}
       badge={
-        secretCount > 0 ? (
+        text.trim() && matchCount > 0 ? (
           <span className="font-sans text-xs font-medium text-[var(--red)] tabular-nums whitespace-nowrap">
-            {`${secretCount} ${secretCount === 1 ? 'secret' : 'secrets'} detected`}
+            {`${matchCount} ${
+              matchCount === 1 ? 'match' : 'matches'
+            } · ${uniqueCount} unique ${
+              uniqueCount === 1 ? 'secret' : 'secrets'
+            }`}
           </span>
         ) : null
       }
