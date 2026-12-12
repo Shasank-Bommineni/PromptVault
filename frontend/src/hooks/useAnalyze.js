@@ -48,6 +48,7 @@ export function useAnalyze() {
   const [task, setTask] = useState('explain')
   const [samples, setSamples] = useState([])
   const [sanitizeResult, setSanitizeResult] = useState(null)
+  const [sanitizeSnapshot, setSanitizeSnapshot] = useState(null)
   const [analyzeResult, setAnalyzeResult] = useState(null)
   const [viewMode, setViewMode] = useState('restored')
   const [sanitizedTab, setSanitizedTab] = useState('masked')
@@ -128,6 +129,7 @@ export function useAnalyze() {
     }) => {
       if (!targetText || !targetText.trim()) {
         setSanitizeResult(null)
+        setSanitizeSnapshot(null)
         return null
       }
       setSanitizing(true)
@@ -141,6 +143,7 @@ export function useAnalyze() {
           custom_rules: serializeCustomRules(targetCustomRules)
         })
         setSanitizeResult(res)
+        setSanitizeSnapshot({ text: targetText, instruction: targetInstruction })
         setBackendOffline(false)
         return res
       } catch (err) {
@@ -164,6 +167,7 @@ export function useAnalyze() {
     }
     if (!text.trim()) {
       setSanitizeResult(null)
+      setSanitizeSnapshot(null)
       return undefined
     }
     const timer = setTimeout(() => {
@@ -174,7 +178,7 @@ export function useAnalyze() {
         targetMaskingMode: maskingMode,
         targetCustomRules: customRules
       })
-    }, 400)
+    }, 250)
     return () => clearTimeout(timer)
   }, [text, instruction, mode, maskingMode, customRules, executeSanitize])
 
@@ -428,6 +432,7 @@ export function useAnalyze() {
         warnings: res.warnings,
         shadow_twin_stats: res.shadow_twin_stats
       })
+      setSanitizeSnapshot({ text, instruction })
       setAnalyzeResult(res)
       if (Array.isArray(res.entities) && res.entities.length > 0) {
         setSessionEntities((prev) => {
@@ -501,6 +506,7 @@ export function useAnalyze() {
     setInstruction('')
     setLoadedFileName('')
     setSanitizeResult(null)
+    setSanitizeSnapshot(null)
     setAnalyzeResult(null)
     setError(null)
   }, [])
@@ -516,6 +522,7 @@ export function useAnalyze() {
     setTask,
     samples,
     sanitizeResult,
+    sanitizeSnapshot,
     analyzeResult,
     viewMode,
     setViewMode,

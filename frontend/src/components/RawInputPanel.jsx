@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ChevronDown,
@@ -37,6 +37,64 @@ const TASK_OPTIONS = [
   { value: 'summarize', label: 'Summarize' },
   { value: 'custom', label: 'Custom' }
 ]
+
+function getInputSecretSpans(text, instruction, detectedEntities, sanitizeSnapshot) {
+  if (!text || !Array.isArray(detectedEntities) || detectedEntities.length === 0) {
+    return []
+  }
+  if (!sanitizeSnapshot || sanitizeSnapshot.instruction !== instruction) {
+    return []
+  }
+  const isExact = sanitizeSnapshot.text === text
+  const isAppend = !isExact && text.startsWith(sanitizeSnapshot.text)
+  if (!isExact && !isAppend) {
+    return []
+  }
+
+  const trimmedInstruction = (instruction || '').trim()
+  const prefixLen = trimmedInstruction ? trimmedInstruction.length + 2 : 0
+  const maxEnd = isExact ? text.length : sanitizeSnapshot.text.length
+
+  const spans = []
+  for (const ent of detectedEntities) {
+    if (typeof ent?.start !== 'number' || typeof ent?.end !== 'number') continue
+    const start = ent.start - prefixLen
+    const end = ent.end - prefixLen
+    if (start >= 0 && end <= maxEnd && start < end) {
+      spans.push({ start, end })
+    }
+  }
+
+  spans.sort((a, b) => a.start - b.start || a.end - b.end)
+  return spans
+}
+
+function buildHighlightSegments(text, spans) {
+  if (!text) return []
+  if (!spans || spans.length === 0) {
+    return [{ highlighted: false, value: text }]
+  }
+
+  const segments = []
+  let cursor = 0
+  for (const span of spans) {
+    if (span.start < cursor) continue
+    if (span.start > cursor) {
+      segments.push({ highlighted: false, value: text.slice(cursor, span.start) })
+    }
+    segments.push({
+      highlighted: true,
+      value: text.slice(span.start, span.end),
+      start: span.start,
+      end: span.end
+    })
+    cursor = span.end
+  }
+  if (cursor < text.length) {
+    segments.push({ highlighted: false, value: text.slice(cursor) })
+  }
+  return segments
+}
 
 function validateCustomRule(name, pattern, existingRules) {
   const cleanName = name.trim().toUpperCase()
@@ -96,6 +154,8 @@ export default function RawInputPanel({
   onTaskChange,
   instruction,
   onInstructionChange,
+  detectedEntities = [],
+  sanitizeSnapshot = null,
   samples,
   onLoadSample,
   onSanitizeOnly,
@@ -113,6 +173,8 @@ export default function RawInputPanel({
   const fileInputRef = useRef(null)
   const ruleNameInputRef = useRef(null)
   const rulePatternInputRef = useRef(null)
+  const textareaRef = useRef(null)
+  const backdropRef = useRef(null)
 
   const [isDragging, setIsDragging] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -125,6 +187,26 @@ export default function RawInputPanel({
   const lineCount = countLines(text)
   const nearLimit = charCount > MAX_CHARS * 0.8
   const canSubmit = text.trim().length > 0 && !loading
+
+  const secretSpans = useMemo(
+    () => getInputSecretSpans(text, instruction, detectedEntities, sanitizeSnapshot),
+    [text, instruction, detectedEntities, sanitizeSnapshot]
+  )
+  const highlightSegments = useMemo(
+    () => buildHighlightSegments(text, secretSpans),
+    [text, secretSpans]
+  )
+  const secretCount = secretSpans.length
+
+  const syncScroll = useCallback(() => {
+    if (!textareaRef.current || !backdropRef.current) return
+    backdropRef.current.scrollTop = textareaRef.current.scrollTop
+    backdropRef.current.scrollLeft = textareaRef.current.scrollLeft
+  }, [])
+
+  useLayoutEffect(() => {
+    syncScroll()
+  }, [text, highlightSegments, syncScroll])
 
   const readSelectedFile = (file) => {
     if (!file) return
@@ -259,8 +341,15 @@ export default function RawInputPanel({
       id="panel-raw-input"
       title="Input"
       meta={`${charCount.toLocaleString()} chars, ${lineCount} lines`}
+      badge={
+        secretCount > 0 ? (
+          <span className="font-sans text-xs font-medium text-[var(--red)] tabular-nums whitespace-nowrap">
+            {`${secretCount} ${secretCount === 1 ? 'secret' : 'secrets'} detected`}
+          </span>
+        ) : null
+      }
       headerRight={
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <input
             ref={fileInputRef}
             type="file"
@@ -273,18 +362,19 @@ export default function RawInputPanel({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             title="Upload text or code file"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+            aria-label="Upload text or code file"
+            className="w-7 h-7 inline-flex items-center justify-center rounded-md bg-transparent hover:bg-raised text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Upload</span>
           </button>
           <button
             type="button"
             onClick={handlePaste}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+            title="Paste from clipboard"
+            aria-label="Paste from clipboard"
+            className="w-7 h-7 inline-flex items-center justify-center rounded-md bg-transparent hover:bg-raised text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
           >
             <ClipboardPaste className="w-3.5 h-3.5" />
-            <span>Paste</span>
           </button>
         </div>
       }
@@ -407,18 +497,54 @@ export default function RawInputPanel({
           </div>
         )}
 
-        <textarea
-          rows={17}
-          value={text}
-          onChange={handleEditorChange}
-          placeholder="Paste or drop code, .env, DB URIs, keys, or PII..."
-          className={`w-full flex-1 font-mono text-[13px] leading-relaxed bg-well border rounded-md p-3 text-ink placeholder:text-dim resize-y focus:outline-none ${
-            isDragging ? 'border-accent' : 'border-line focus:border-accent'
+        <div
+          className={`relative flex-1 flex flex-col min-h-0 rounded-md overflow-hidden bg-well border ${
+            isDragging
+              ? 'border-accent'
+              : 'border-line focus-within:border-accent'
           }`}
-        />
+        >
+          <div
+            ref={backdropRef}
+            aria-hidden="true"
+            className="input-highlight-backdrop pointer-events-none select-none absolute inset-0 overflow-auto whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed p-3 text-transparent bg-transparent"
+          >
+            {highlightSegments.map((seg, idx) =>
+              seg.highlighted ? (
+                <mark
+                  key={`${seg.start}-${seg.end}-${idx}`}
+                  className="bg-[var(--red-bg)] text-transparent border-b border-[var(--red)] rounded-[3px] p-0 m-0"
+                  style={{
+                    boxDecorationBreak: 'clone',
+                    WebkitBoxDecorationBreak: 'clone'
+                  }}
+                >
+                  {seg.value}
+                </mark>
+              ) : (
+                <React.Fragment key={idx}>{seg.value}</React.Fragment>
+              )
+            )}
+            {text.endsWith('\n') ? ' ' : null}
+          </div>
+
+          <textarea
+            ref={textareaRef}
+            rows={17}
+            value={text}
+            onChange={handleEditorChange}
+            onScroll={syncScroll}
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            autoComplete="off"
+            placeholder="Paste or drop code, .env, DB URIs, keys, or PII..."
+            className="relative z-10 w-full flex-1 block whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed bg-transparent border-0 p-3 text-ink placeholder:text-dim resize-y focus:outline-none overflow-auto"
+          />
+        </div>
 
         {isDragging && (
-          <div className="pointer-events-none absolute inset-0 rounded-md border-2 border-dashed border-accent bg-ground/90 flex flex-col items-center justify-center gap-1.5 p-4 text-center">
+          <div className="pointer-events-none absolute inset-0 z-20 rounded-md border-2 border-dashed border-accent bg-ground/90 flex flex-col items-center justify-center gap-1.5 p-4 text-center">
             <Upload className="w-5 h-5 text-accent" />
             <span className="text-xs font-medium text-accent">
               Drop text or code file

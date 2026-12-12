@@ -22,6 +22,7 @@ export default function App() {
     setTask,
     samples,
     sanitizeResult,
+    sanitizeSnapshot,
     analyzeResult,
     viewMode,
     setViewMode,
@@ -115,6 +116,8 @@ export default function App() {
             onTaskChange={setTask}
             instruction={instruction}
             onInstructionChange={setInstruction}
+            detectedEntities={sanitizeResult?.entities}
+            sanitizeSnapshot={sanitizeSnapshot}
             samples={samples}
             onLoadSample={loadSample}
             onSanitizeOnly={runSanitize}

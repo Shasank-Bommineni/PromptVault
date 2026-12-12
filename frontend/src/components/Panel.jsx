@@ -4,6 +4,7 @@ export default function Panel({
   id,
   title,
   meta,
+  badge,
   headerRight,
   children,
   footer,
@@ -22,6 +23,7 @@ export default function Panel({
               {meta}
             </span>
           )}
+          {badge}
         </div>
         {headerRight && (
           <div className="flex flex-wrap items-center gap-1.5 max-w-full shrink-0">

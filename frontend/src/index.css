@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --red: #e5534b;
+  --red-bg: rgba(229, 83, 75, 0.14);
+}
+
 @layer base {
   html,
   body {
@@ -32,4 +37,9 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #54545c;
+}
+
+.input-highlight-backdrop::-webkit-scrollbar-track,
+.input-highlight-backdrop::-webkit-scrollbar-thumb {
+  background: transparent;
 }
