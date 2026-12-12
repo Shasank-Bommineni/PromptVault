@@ -59,6 +59,7 @@ class RiskOut(BaseModel):
     masked_char_ratio: float
     verdict: str
     total_entities: int
+    compliance_frameworks: list[str] = Field(default_factory=list)
 
 
 class LeakGuardOut(BaseModel):
@@ -148,6 +149,25 @@ class RehydrateResponse(BaseModel):
     session_id: str
     restored_text: str
     rehydration: RehydrateOut
+
+
+class SelfTestProbeOut(BaseModel):
+    """Outcome and latency of a single deterministic in-memory security probe."""
+
+    id: str
+    name: str
+    passed: bool
+    latency_ms: int
+    detail: str
+
+
+class SelfTestResponse(BaseModel):
+    """Response from POST /api/selftest."""
+
+    passed: int
+    total: int
+    duration_ms: int
+    probes: list[SelfTestProbeOut]
 
 
 class ErrorBody(BaseModel):

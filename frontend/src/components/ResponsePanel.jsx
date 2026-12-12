@@ -5,8 +5,7 @@ import {
   ChevronRight,
   Copy,
   Loader2,
-  RotateCcw,
-  ShieldCheck
+  RotateCcw
 } from 'lucide-react'
 import Panel from './Panel.jsx'
 import PlaceholderChip from './PlaceholderChip.jsx'
@@ -27,16 +26,16 @@ export default function ResponsePanel({
   const [externalText, setExternalText] = useState('')
   const [rehydrating, setRehydrating] = useState(false)
   const [rehydrateResult, setRehydrateResult] = useState(null)
+
   const model = analyzeResult?.model
   const meta = model
-    ? `${model.demo_mode ? 'DEMO MODE' : model.name} · ${model.latency_ms} ms`
-    : 'Real values are re-injected locally after the model responds.'
+    ? `${model.demo_mode ? 'Demo' : model.name}, ${model.latency_ms} ms`
+    : undefined
 
   const isShadowTwin = analyzeResult?.masking_mode === 'SHADOW_TWIN'
   const entities = analyzeResult?.entities || []
   const entityLookup = new Map(entities.map((e) => [e.placeholder, e]))
 
-  // Derive restored strings ephemerally during render from the user's already-present local input
   const composedLocal = instruction?.trim()
     ? `${instruction.trim()}\n\n${rawText}`
     : rawText
@@ -60,9 +59,9 @@ export default function ResponsePanel({
         : analyzeResult.restored_response_text
     try {
       await navigator.clipboard.writeText(val)
-      onNotify?.('Response copied', 'success')
+      onNotify?.('Output copied', 'success')
     } catch {
-      onNotify?.('Unable to copy to clipboard', 'warn')
+      onNotify?.('Unable to copy', 'warn')
     }
   }
 
@@ -87,9 +86,9 @@ export default function ResponsePanel({
     if (!rehydrateResult?.restored_text) return
     try {
       await navigator.clipboard.writeText(rehydrateResult.restored_text)
-      onNotify?.('Restored external output copied', 'success')
+      onNotify?.('Restored output copied', 'success')
     } catch {
-      onNotify?.('Unable to copy to clipboard', 'warn')
+      onNotify?.('Unable to copy', 'warn')
     }
   }
 
@@ -109,9 +108,9 @@ export default function ResponsePanel({
   const renderBody = () => {
     if (!analyzeResult) {
       return (
-        <div className="flex-1 flex items-center justify-center rounded-lg border border-dashed border-lineStrong p-6 text-center min-h-[360px]">
-          <p className="text-xs text-muted max-w-xs">
-            The model&apos;s answer will appear here with real values safely re-injected locally.
+        <div className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]">
+          <p className="text-xs text-dim">
+            Run Sanitize &amp; Send to view output.
           </p>
         </div>
       )
@@ -126,7 +125,7 @@ export default function ResponsePanel({
         : split(analyzeResult.raw_response_text)
 
       return (
-        <pre className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-[#05070C] border border-line rounded-lg p-3 overflow-auto max-h-[520px] text-ink break-words">
+        <pre className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-auto max-h-[520px] text-ink break-words">
           {segments.map((seg, idx) => {
             const isToken = seg.type === 'placeholder' || seg.type === 'match'
             if (!isToken) {
@@ -153,7 +152,7 @@ export default function ResponsePanel({
     )
 
     return (
-      <pre className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-[#05070C] border border-line rounded-lg p-3 overflow-auto max-h-[520px] text-ink break-words">
+      <pre className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-auto max-h-[520px] text-ink break-words">
         {restoredSegments.map((seg, idx) => {
           if (seg.type !== 'match') {
             return <React.Fragment key={idx}>{seg.value}</React.Fragment>
@@ -171,23 +170,24 @@ export default function ResponsePanel({
     )
   }
 
-  const warnings = analyzeResult?.warnings || []
+  const warnings = (analyzeResult?.warnings || []).filter(
+    (w) => w !== 'DEMO_MODE'
+  )
 
   return (
     <Panel
       id="panel-response"
-      title="3 · RESTORED AI RESPONSE"
-      dotColor="emerald"
+      title="Output"
       meta={meta}
       headerRight={
-        <div className="flex items-center gap-2">
-          <div className="inline-flex items-center p-0.5 rounded-md bg-bg border border-line">
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex items-center p-0.5 rounded-md bg-well border border-line">
             <button
               type="button"
               onClick={() => onViewModeChange('restored')}
-              className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors duration-150 cursor-pointer ${
+              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 cursor-pointer ${
                 viewMode === 'restored'
-                  ? 'bg-emerald/15 text-emerald'
+                  ? 'bg-plum text-ink'
                   : 'text-muted hover:text-ink'
               }`}
             >
@@ -196,20 +196,20 @@ export default function ResponsePanel({
             <button
               type="button"
               onClick={() => onViewModeChange('raw')}
-              className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors duration-150 cursor-pointer ${
+              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 cursor-pointer ${
                 viewMode === 'raw'
-                  ? 'bg-emerald/15 text-emerald'
+                  ? 'bg-plum text-ink'
                   : 'text-muted hover:text-ink'
               }`}
             >
-              Raw (placeholder view)
+              Masked
             </button>
           </div>
           <button
             type="button"
             onClick={handleCopy}
             disabled={!analyzeResult}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-raised border border-line hover:border-lineStrong text-xs text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
           >
             <Copy className="w-3.5 h-3.5" />
             <span>Copy</span>
@@ -218,32 +218,23 @@ export default function ResponsePanel({
       }
       footer={
         analyzeResult ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
             <span className="text-muted">
-              Re-injected {analyzeResult.rehydration?.replaced ?? 0} values locally
+              {`Restored ${analyzeResult.rehydration?.replaced ?? 0} values locally`}
             </span>
-            <span className="inline-flex items-center gap-1 text-emerald font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>0 Real Bytes Leaked</span>
-            </span>
+            <span className="text-sage font-medium">0 real bytes leaked</span>
           </div>
         ) : (
-          <div className="text-[11px] text-dim font-mono">
-            Awaiting response…
-          </div>
+          <div className="text-xs text-dim font-mono">Idle</div>
         )
       }
     >
-      {analyzeResult && (
+      {warnings.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-mono">
-            <ShieldCheck className="w-3 h-3" />
-            <span>0 Real Bytes Leaked</span>
-          </span>
           {warnings.map((w) => (
             <span
               key={w}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber/15 border border-amber/40 text-amber-300 text-[11px] font-mono"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accentTint border border-accent/40 text-accent text-xs font-mono"
             >
               <AlertTriangle className="w-3 h-3" />
               <span>{w}</span>
@@ -251,15 +242,16 @@ export default function ResponsePanel({
           ))}
         </div>
       )}
+
       {renderBody()}
 
-      <div className="mt-3 rounded-lg border border-line bg-raised/40 overflow-hidden">
+      <div className="mt-3 pt-2 border-t border-line">
         <button
           type="button"
           onClick={() => setRehydrateOpen((prev) => !prev)}
           aria-expanded={rehydrateOpen}
           aria-controls="rehydrate-external-drawer"
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-raised/70 transition-colors duration-150 cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 py-1 text-left text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
         >
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
             {rehydrateOpen ? (
@@ -267,34 +259,29 @@ export default function ResponsePanel({
             ) : (
               <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
             )}
-            <span>Re-hydrate External Output</span>
+            <span>Re-hydrate Snippet</span>
           </span>
-          <span className="text-[11px] font-mono text-muted">
-            {vaultEntries > 0 ? `${vaultEntries} vaulted` : 'multi-turn'}
-          </span>
+          {vaultEntries > 0 && (
+            <span className="text-xs font-mono text-dim tabular-nums">
+              {`${vaultEntries} in vault`}
+            </span>
+          )}
         </button>
 
         {rehydrateOpen && (
           <div
             id="rehydrate-external-drawer"
-            className="px-3 pb-3 pt-2 border-t border-line space-y-2.5 bg-bg/40"
+            className="pt-2.5 space-y-2.5"
           >
-            <div>
-              <label
-                htmlFor="external-rehydrate-input"
-                className="block text-[11px] text-muted mb-1"
-              >
-                Paste external AI snippet with [[TYPE_N]] or Shadow Twin decoys
-              </label>
-              <textarea
-                id="external-rehydrate-input"
-                rows={4}
-                value={externalText}
-                onChange={(e) => setExternalText(e.target.value)}
-                placeholder="Paste ChatGPT / Claude / external output containing placeholders or decoys from this session…"
-                className="w-full font-mono text-[12px] leading-relaxed bg-[#05070C] border border-line rounded-lg p-2.5 text-ink placeholder:text-dim resize-y focus:outline-none focus:border-emerald/60"
-              />
-            </div>
+            <textarea
+              id="external-rehydrate-input"
+              aria-label="External snippet to re-hydrate"
+              rows={4}
+              value={externalText}
+              onChange={(e) => setExternalText(e.target.value)}
+              placeholder="Paste output containing session tags or decoys..."
+              className="w-full font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 text-ink placeholder:text-dim resize-y focus:outline-none focus:border-accent"
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
@@ -302,17 +289,17 @@ export default function ResponsePanel({
                 onClick={handleRehydrateExternal}
                 disabled={!externalText.trim() || rehydrating}
                 aria-busy={rehydrating}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald/15 border border-emerald/50 text-emerald hover:bg-emerald/25 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors duration-150 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-plum text-ink hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-opacity duration-150 cursor-pointer"
               >
                 {rehydrating ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Re-hydrating…</span>
+                    <span>Restoring...</span>
                   </>
                 ) : (
                   <>
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Re-hydrate Locally</span>
+                    <span>Restore</span>
                   </>
                 )}
               </button>
@@ -324,7 +311,7 @@ export default function ResponsePanel({
                     setExternalText('')
                     setRehydrateResult(null)
                   }}
-                  className="text-[11px] text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+                  className="text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
                 >
                   Clear
                 </button>
@@ -333,28 +320,28 @@ export default function ResponsePanel({
 
             {rehydrateResult && (
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
                   {(rehydrateResult.rehydration?.replaced ?? 0) > 0 ? (
-                    <span className="text-emerald font-medium">
-                      Restored {rehydrateResult.rehydration.replaced} values locally
+                    <span className="text-sage font-medium">
+                      {`Restored ${rehydrateResult.rehydration.replaced}`}
                     </span>
                   ) : (
-                    <span className="text-amber-300 font-medium">
-                      0 values matched in active session vault
+                    <span className="text-accent font-medium">
+                      0 matched in vault
                     </span>
                   )}
 
                   <button
                     type="button"
                     onClick={handleCopyRehydratedExternal}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-raised border border-line hover:border-lineStrong text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
                     <span>Copy</span>
                   </button>
                 </div>
 
-                <pre className="whitespace-pre-wrap font-mono text-[12px] leading-relaxed bg-[#05070C] border border-line rounded-lg p-2.5 overflow-auto max-h-[220px] text-ink break-words">
+                <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-2.5 overflow-auto max-h-[220px] text-ink break-words">
                   {externalSegments.map((seg, idx) => {
                     if (seg.type !== 'match') {
                       return <React.Fragment key={idx}>{seg.value}</React.Fragment>

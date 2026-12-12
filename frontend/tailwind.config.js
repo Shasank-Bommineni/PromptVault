@@ -4,37 +4,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#05070C',
-        surface: '#0A0F17',
-        raised: '#0F1622',
-        line: '#1B2434',
-        lineStrong: '#2A3548',
-        ink: '#E7EEF9',
-        muted: '#8894A8',
-        dim: '#5C687C',
-        emerald: {
-          DEFAULT: '#10B981',
-          300: '#6EE7B7',
-          400: '#34D399',
-          500: '#10B981'
-        },
-        emeraldDim: '#064E3B',
-        amber: {
-          DEFAULT: '#F59E0B',
-          300: '#FCD34D',
-          400: '#FBBF24',
-          500: '#F59E0B'
-        },
-        amberDim: '#78350F',
-        orange: '#F97316',
-        crimson: '#EF4444',
-        cyan: '#22D3EE'
+        ground: '#1E1E21',
+        surface: '#2B2B2E',
+        well: '#232326',
+        raised: '#343439',
+        plum: '#6B5B7B',
+        plumTint: '#3A3342',
+        accent: '#F2C14E',
+        accentTint: '#3B3424',
+        line: '#3E3E44',
+        lineStrong: '#54545C',
+        ink: '#F3F2F5',
+        muted: '#CCC9D4',
+        dim: '#A8A5B2',
+        sage: '#7BC99F',
+        sageTint: '#24342B',
+        coral: '#E87C7C',
+        coralTint: '#3B2628'
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
         mono: ['ui-monospace', 'Cascadia Code', 'SF Mono', 'Consolas', 'monospace']
-      },
-      boxShadow: { glow: '0 0 0 1px rgba(16,185,129,0.25), 0 0 24px -6px rgba(16,185,129,0.35)' }
+      }
     }
   },
   plugins: []

@@ -1,14 +1,14 @@
 import React from 'react'
-import { Copy, Download, Fingerprint, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { Copy, Download } from 'lucide-react'
 import Panel from './Panel.jsx'
 import PlaceholderChip from './PlaceholderChip.jsx'
 import { bytes, split, splitByTerms, truncateHash } from '../lib/highlight.js'
 
 const CATEGORY_BADGES = {
-  secret: 'bg-crimson/15 text-crimson border-crimson/35',
-  credential: 'bg-amber/15 text-amber-300 border-amber/35',
-  pii: 'bg-cyan/15 text-cyan border-cyan/35',
-  network: 'bg-emerald/15 text-emerald border-emerald/35'
+  secret: 'bg-coralTint text-coral border-coral/35',
+  credential: 'bg-accentTint text-accent border-accent/35',
+  pii: 'bg-plumTint text-ink border-plum/50',
+  network: 'bg-sageTint text-sage border-sage/35'
 }
 
 export default function SanitizedPanel({
@@ -30,9 +30,9 @@ export default function SanitizedPanel({
         : sanitizeResult.sanitized_text
     try {
       await navigator.clipboard.writeText(textToCopy)
-      onNotify?.('Masked payload copied', 'success')
+      onNotify?.('Payload copied', 'success')
     } catch {
-      onNotify?.('Unable to copy to clipboard', 'warn')
+      onNotify?.('Unable to copy', 'warn')
     }
   }
 
@@ -70,10 +70,10 @@ export default function SanitizedPanel({
           role="tabpanel"
           aria-labelledby={`sanitized-tab-${activeTab}`}
           tabIndex={0}
-          className="flex-1 flex items-center justify-center rounded-lg border border-dashed border-lineStrong p-6 text-center min-h-[360px]"
+          className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]"
         >
-          <p className="text-xs text-muted">
-            No payload yet — click “Sanitize &amp; Send”.
+          <p className="text-xs text-dim">
+            Select a sample or enter text to preview.
           </p>
         </div>
       )
@@ -85,7 +85,7 @@ export default function SanitizedPanel({
           role="tabpanel"
           aria-labelledby="sanitized-tab-json"
           tabIndex={0}
-          className="flex-1 whitespace-pre-wrap font-mono text-[12px] leading-relaxed bg-[#05070C] border border-line rounded-lg p-3 overflow-auto max-h-[520px] text-cyan/90 break-words"
+          className="flex-1 whitespace-pre-wrap font-mono text-xs leading-relaxed bg-well border border-line rounded-md p-3 overflow-auto max-h-[520px] text-muted break-words"
         >
           {jsonString}
         </pre>
@@ -99,11 +99,9 @@ export default function SanitizedPanel({
             role="tabpanel"
             aria-labelledby="sanitized-tab-entities"
             tabIndex={0}
-            className="flex-1 flex items-center justify-center rounded-lg border border-dashed border-lineStrong p-6 text-center min-h-[360px]"
+            className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]"
           >
-            <p className="text-xs text-muted font-mono">
-              No sensitive entities detected in this payload.
-            </p>
+            <p className="text-xs text-dim font-mono">No entities detected.</p>
           </div>
         )
       }
@@ -117,14 +115,14 @@ export default function SanitizedPanel({
           <div
             tabIndex={0}
             role="region"
-            aria-label="Detected entities inspector"
-            className="flex-1 overflow-auto max-h-[520px] rounded-lg border border-line bg-[#05070C]"
+            aria-label="Detected entities"
+            className="flex-1 overflow-auto max-h-[520px] rounded-md border border-line bg-well"
           >
-            <table className="w-full text-left border-collapse font-mono text-[11px]">
-              <thead className="sticky top-0 z-10 bg-raised text-[10px] uppercase tracking-wider text-muted border-b border-line">
+            <table className="w-full text-left border-collapse font-mono text-xs tabular-nums">
+              <thead className="sticky top-0 z-10 bg-raised text-muted border-b border-line">
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
-                    Placeholder / Decoy
+                    Token
                   </th>
                   <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
                     Type
@@ -136,11 +134,11 @@ export default function SanitizedPanel({
                     Detector
                   </th>
                   <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap text-right">
-                    Length
+                    Len
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-line/60">
                 {entities.map((ent, idx) => {
                   const catClass =
                     CATEGORY_BADGES[ent.category] ||
@@ -148,7 +146,7 @@ export default function SanitizedPanel({
                   return (
                     <tr
                       key={`${ent.placeholder}-${ent.start}-${ent.end}-${idx}`}
-                      className={idx % 2 === 0 ? 'bg-bg/40' : 'bg-raised/20'}
+                      className="hover:bg-surface/60"
                     >
                       <th
                         scope="row"
@@ -164,7 +162,7 @@ export default function SanitizedPanel({
                       <td
                         className={`px-3 py-2 whitespace-nowrap ${
                           ent.entity_type?.startsWith('CUSTOM_')
-                            ? 'text-cyan font-semibold'
+                            ? 'text-accent font-semibold'
                             : 'text-ink'
                         }`}
                       >
@@ -172,7 +170,7 @@ export default function SanitizedPanel({
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         <span
-                          className={`inline-block px-1.5 py-0.5 rounded border text-[10px] uppercase ${catClass}`}
+                          className={`inline-block px-1.5 py-0.5 rounded border text-xs ${catClass}`}
                         >
                           {ent.category}
                         </span>
@@ -205,7 +203,7 @@ export default function SanitizedPanel({
         role="tabpanel"
         aria-labelledby="sanitized-tab-masked"
         tabIndex={0}
-        className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-[#05070C] border border-line rounded-lg p-3 overflow-auto max-h-[520px] text-ink break-words"
+        className="flex-1 whitespace-pre-wrap font-mono text-[13px] leading-relaxed bg-well border border-line rounded-md p-3 overflow-auto max-h-[520px] text-ink break-words"
       >
         {segments.map((seg, idx) => {
           const isToken = seg.type === 'placeholder' || seg.type === 'match'
@@ -233,15 +231,13 @@ export default function SanitizedPanel({
   return (
     <Panel
       id="panel-sanitized"
-      title="2 · SANITIZED NETWORK PAYLOAD"
-      dotColor="cyan"
-      meta="what actually leaves this machine"
+      title="Sanitized"
       headerRight={
         <div className="flex flex-wrap items-center gap-1.5">
           <div
             role="tablist"
-            aria-label="Sanitized payload views"
-            className="inline-flex items-center p-0.5 rounded-md bg-bg border border-line"
+            aria-label="Payload views"
+            className="inline-flex items-center p-0.5 rounded-md bg-well border border-line"
           >
             <button
               id="sanitized-tab-masked"
@@ -249,13 +245,13 @@ export default function SanitizedPanel({
               role="tab"
               aria-selected={activeTab === 'masked'}
               onClick={() => onTabChange('masked')}
-              className={`px-2 py-0.5 text-[11px] font-medium rounded-t border-b-2 transition-colors duration-150 whitespace-nowrap cursor-pointer ${
+              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'masked'
-                  ? 'bg-cyan/15 text-cyan border-cyan'
-                  : 'text-muted hover:text-ink border-transparent'
+                  ? 'bg-plum text-ink'
+                  : 'text-muted hover:text-ink'
               }`}
             >
-              Masked text
+              Payload
             </button>
             <button
               id="sanitized-tab-json"
@@ -263,13 +259,13 @@ export default function SanitizedPanel({
               role="tab"
               aria-selected={activeTab === 'json'}
               onClick={() => onTabChange('json')}
-              className={`px-2 py-0.5 text-[11px] font-medium rounded-t border-b-2 transition-colors duration-150 whitespace-nowrap cursor-pointer ${
+              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'json'
-                  ? 'bg-cyan/15 text-cyan border-cyan'
-                  : 'text-muted hover:text-ink border-transparent'
+                  ? 'bg-plum text-ink'
+                  : 'text-muted hover:text-ink'
               }`}
             >
-              Raw JSON
+              JSON
             </button>
             <button
               id="sanitized-tab-entities"
@@ -277,20 +273,22 @@ export default function SanitizedPanel({
               role="tab"
               aria-selected={activeTab === 'entities'}
               onClick={() => onTabChange('entities')}
-              className={`px-2 py-0.5 text-[11px] font-medium rounded-t border-b-2 transition-colors duration-150 whitespace-nowrap cursor-pointer ${
+              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'entities'
-                  ? 'bg-cyan/15 text-cyan border-cyan'
-                  : 'text-muted hover:text-ink border-transparent'
+                  ? 'bg-plum text-ink'
+                  : 'text-muted hover:text-ink'
               }`}
             >
-              Entities ({entities.length})
+              {`Entities (${entities.length})`}
             </button>
           </div>
           <button
             type="button"
             onClick={handleCopy}
             disabled={!sanitizeResult}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-raised border border-line hover:border-lineStrong text-xs text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
+            title="Copy payload"
+            aria-label="Copy payload"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
           >
             <Copy className="w-3.5 h-3.5" />
             <span>Copy</span>
@@ -299,40 +297,36 @@ export default function SanitizedPanel({
             type="button"
             onClick={handleDownload}
             disabled={!sanitizeResult?.sanitized_text}
-            title="Download sanitized text"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-raised border border-line hover:border-lineStrong text-xs text-muted hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 cursor-pointer"
+            title="Download sanitized file"
+            aria-label="Download sanitized file"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Download</span>
+            <span>Save</span>
           </button>
         </div>
       }
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-          <div className="flex items-center gap-1.5 text-muted">
-            <Fingerprint className="w-3.5 h-3.5 text-cyan" />
-            <span>{truncateHash(sanitizeResult?.payload_sha256, 16)}</span>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
+          <span className="text-dim">
+            {truncateHash(sanitizeResult?.payload_sha256, 16)}
+          </span>
 
           {sanitizeResult ? (
             leakPassed ? (
-              <span className="inline-flex items-center gap-1 text-emerald font-medium">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>
-                  Leak guard: PASSED ({scanned}/{scanned})
-                </span>
+              <span className="text-sage font-medium">
+                {`Leak Guard: Pass (${scanned}/${scanned})`}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-crimson font-medium">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Leak guard: TRIPPED (LEAK_GUARD_TRIPPED)</span>
+              <span className="text-coral font-medium">
+                Leak Guard: Tripped
               </span>
             )
           ) : (
-            <span className="text-dim">Leak guard: IDLE</span>
+            <span className="text-dim">Leak Guard: Idle</span>
           )}
 
-          <span className="text-muted">{payloadBytes}</span>
+          <span className="text-dim">{payloadBytes}</span>
         </div>
       }
     >

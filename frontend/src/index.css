@@ -5,15 +5,14 @@
 @layer base {
   html,
   body {
-    background-color: #05070c;
-    background-image: radial-gradient(
-      1200px 600px at 20% -10%,
-      rgba(16, 185, 129, 0.08),
-      transparent 70%
-    );
-    background-attachment: fixed;
-    color: #e7eef9;
-    font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background-color: #1e1e21;
+    color: #f3f2f5;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  *::selection {
+    background-color: #6b5b7b;
+    color: #f3f2f5;
   }
 }
 
@@ -23,14 +22,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #05070c;
+  background: #1e1e21;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1b2434;
+  background: #3e3e44;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2a3548;
+  background: #54545c;
 }

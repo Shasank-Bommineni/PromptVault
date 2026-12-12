@@ -1,18 +1,18 @@
 import React from 'react'
-import { AlertTriangle, CheckCircle2, X, XCircle } from 'lucide-react'
+import { AlertCircle, CheckCircle2, X } from 'lucide-react'
 
 const VARIANTS = {
   success: {
-    wrap: 'bg-raised border-emerald/50 text-ink',
-    icon: <CheckCircle2 className="w-4 h-4 text-emerald shrink-0" />
+    wrap: 'bg-surface border-sage/45 text-ink',
+    icon: <CheckCircle2 className="w-4 h-4 text-sage shrink-0" />
   },
   warn: {
-    wrap: 'bg-raised border-amber/50 text-ink',
-    icon: <AlertTriangle className="w-4 h-4 text-amber shrink-0" />
+    wrap: 'bg-surface border-accent/50 text-ink',
+    icon: <AlertCircle className="w-4 h-4 text-accent shrink-0" />
   },
   error: {
-    wrap: 'bg-raised border-crimson/50 text-ink',
-    icon: <XCircle className="w-4 h-4 text-crimson shrink-0" />
+    wrap: 'bg-surface border-coral/50 text-ink',
+    icon: <AlertCircle className="w-4 h-4 text-coral shrink-0" />
   }
 }
 
@@ -23,14 +23,14 @@ export default function Toast({ toasts, onDismiss }) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
+      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"
     >
       {toasts.map((t) => {
         const style = VARIANTS[t.variant] || VARIANTS.success
         return (
           <div
             key={t.id}
-            className={`pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border shadow-xl text-xs transition-all duration-150 ${style.wrap}`}
+            className={`pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-md border shadow-lg text-xs ${style.wrap}`}
           >
             <div className="flex items-center gap-2 min-w-0">
               {style.icon}

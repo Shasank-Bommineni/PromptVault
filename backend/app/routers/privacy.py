@@ -1,9 +1,12 @@
-"""Core privacy endpoints: /sanitize, /analyze, /rehydrate, /vault/purge, /vault/stats."""
+"""Core privacy endpoints: /sanitize, /analyze, /rehydrate, /selftest, /vault/purge, /vault/stats."""
 
 from __future__ import annotations
 
+import base64
 import time
+import urllib.parse
 import uuid
+from typing import Callable
 
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
@@ -27,6 +30,8 @@ from app.schemas import (
     RehydrateResponse,
     SanitizeRequest,
     SanitizeResponse,
+    SelfTestProbeOut,
+    SelfTestResponse,
     ShadowTwinStatsOut,
 )
 from app.services.gemini import GeminiError, generate
@@ -295,3 +300,123 @@ def purge_vault(body: PurgeRequest) -> dict:
 def vault_stats(session_id: str = Query(...)) -> dict:
     """Return metadata-only entry count and TTL remaining for a session."""
     return vault_store.stats(session_id)
+
+
+def _probe_leakguard_trip(payload_text: str, secret: str, variant_label: str) -> tuple[bool, str]:
+    mapping = {"[[PASSWORD_1]]": secret}
+    payload = {"contents": [{"role": "user", "parts": [{"text": payload_text}]}]}
+    try:
+        assert_no_leak(payload, mapping)
+    except LeakGuardError:
+        return True, f"LeakGuard tripped as expected on {variant_label} payload."
+    return False, f"LeakGuard failed to trip on {variant_label} payload."
+
+
+def _probe_leakguard_raw() -> tuple[bool, str]:
+    secret = "pv_probe_raw_secret_987654"
+    return _probe_leakguard_trip(f"token={secret}", secret, "raw secret")
+
+
+def _probe_leakguard_url_encoded() -> tuple[bool, str]:
+    secret = "Probe/Secret+Val=123"
+    encoded = urllib.parse.quote(secret, safe="")
+    return _probe_leakguard_trip(f"token={encoded}", secret, "URL-encoded secret")
+
+
+def _probe_leakguard_base64() -> tuple[bool, str]:
+    secret = "pv_probe_b64_secret_42"
+    encoded = base64.b64encode(secret.encode("utf-8")).decode("ascii")
+    return _probe_leakguard_trip(f"token={encoded}", secret, "Base64-encoded secret")
+
+
+def _probe_overlap_db_uri() -> tuple[bool, str]:
+    sample = "password=postgres://probe_app:ProbePass99!@10.42.7.19:5432/probe_db"
+    res = mask(sample, mode="developer", masking_mode="TAG_MODE")
+    types = [ent.entity_type for ent in res.entities]
+    if types == ["DB_URI_POSTGRES"] and "10.42.7.19" not in res.text and "ProbePass99!" not in res.text:
+        return True, "Overlap resolver prioritized DB_URI_POSTGRES over embedded password and IPv4."
+    return False, f"Unexpected overlap resolution entity types: {types}."
+
+
+def _probe_anthropic_vs_openai() -> tuple[bool, str]:
+    sample = "key=sk-ant-api03-probeTokenAbCdEfGhIjKlMnOpQrStUv"
+    res = mask(sample, mode="developer", masking_mode="TAG_MODE")
+    types = [ent.entity_type for ent in res.entities]
+    if types == ["ANTHROPIC_API_KEY"]:
+        return True, "Anthropic prefix matched exclusively as ANTHROPIC_API_KEY (not OPENAI_API_KEY)."
+    return False, f"Expected ['ANTHROPIC_API_KEY'], got {types}."
+
+
+def _probe_luhn_verhoeff_reject() -> tuple[bool, str]:
+    sample = "card=4111111111111112 aadhaar=234123412349"
+    res = mask(sample, mode="enterprise", masking_mode="TAG_MODE")
+    if not res.entities and res.text == sample:
+        return True, "Invalid Luhn card and invalid Verhoeff Aadhaar checksums were rejected without false masking."
+    return False, f"Checksum rejection failed; falsely matched {[e.entity_type for e in res.entities]}."
+
+
+def _probe_env_ref_exclusion() -> tuple[bool, str]:
+    sample = 'password=os.getenv("DB_PASS")'
+    res = mask(sample, mode="developer", masking_mode="TAG_MODE")
+    if not res.entities and res.text == sample:
+        return True, "Environment variable lookup reference excluded from credential masking."
+    return False, f"Env reference was falsely masked as {[e.entity_type for e in res.entities]}."
+
+
+def _probe_shadow_twin_roundtrip() -> tuple[bool, str]:
+    secret = "sk-proj-probeShadowCanaryKey1234567890ab"
+    sample = f"api_key={secret}"
+    res = mask(sample, mode="developer", masking_mode="SHADOW_TWIN")
+    if secret in res.text or len(res.entities) != 1:
+        return False, "Shadow Twin masking failed to replace target secret cleanly."
+    lg = assert_no_leak({"contents": [{"parts": [{"text": res.text}]}]}, res.mapping)
+    restored, reh = rehydrate(res.text, res.mapping)
+    if lg.passed and restored == sample and reh.replaced == 1 and not reh.unresolved:
+        return True, "Shadow Twin masked with decoy, passed LeakGuard, and round-trip rehydrated cleanly."
+    return False, "Shadow Twin round-trip rehydration or LeakGuard verification failed."
+
+
+_SELFTEST_PROBES: tuple[tuple[str, str, Callable[[], tuple[bool, str]]], ...] = (
+    ("leakguard_raw", "LeakGuard Raw Secret Block", _probe_leakguard_raw),
+    ("leakguard_url_encoded", "LeakGuard URL-Encoded Block", _probe_leakguard_url_encoded),
+    ("leakguard_base64", "LeakGuard Base64 Block", _probe_leakguard_base64),
+    ("overlap_db_uri", "DB URI Overlap Priority", _probe_overlap_db_uri),
+    ("anthropic_vs_openai", "Anthropic vs OpenAI Guard", _probe_anthropic_vs_openai),
+    ("luhn_verhoeff_reject", "Luhn & Verhoeff Checksum Rejection", _probe_luhn_verhoeff_reject),
+    ("env_ref_exclusion", "Env Reference Exclusion", _probe_env_ref_exclusion),
+    ("shadow_twin_roundtrip", "Shadow Twin Round-Trip", _probe_shadow_twin_roundtrip),
+)
+
+
+@router.post("/selftest", response_model=SelfTestResponse)
+def run_selftest() -> SelfTestResponse:
+    """Execute 8 fast in-memory adversarial probes without touching vault or audit stores."""
+    suite_start = time.perf_counter()
+    probe_results: list[SelfTestProbeOut] = []
+
+    for probe_id, probe_name, probe_fn in _SELFTEST_PROBES:
+        t0 = time.perf_counter()
+        try:
+            passed, detail = probe_fn()
+        except Exception as exc:
+            passed = False
+            detail = f"Probe raised unexpected {type(exc).__name__}."
+        latency_ms = max(0, int(round((time.perf_counter() - t0) * 1000)))
+        probe_results.append(
+            SelfTestProbeOut(
+                id=probe_id,
+                name=probe_name,
+                passed=passed,
+                latency_ms=latency_ms,
+                detail=detail,
+            )
+        )
+
+    duration_ms = max(0, int(round((time.perf_counter() - suite_start) * 1000)))
+    passed_count = sum(1 for p in probe_results if p.passed)
+    return SelfTestResponse(
+        passed=passed_count,
+        total=len(probe_results),
+        duration_ms=duration_ms,
+        probes=probe_results,
+    )
