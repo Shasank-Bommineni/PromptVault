@@ -37,27 +37,59 @@ export default function PlaceholderChip({
     onEntityLeave(resolvedId)
   }
 
+  const handleFocus = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    onEntityHover(resolvedId, rect.left, rect.bottom)
+  }
+
+  const handleBlur = () => {
+    onEntityLeave(resolvedId)
+  }
+
   const handleClick = (e) => {
     const panelId = e.currentTarget.closest('section[id]')?.id || ''
     onEntityClick(resolvedId, panelId)
   }
 
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      const panelId = e.currentTarget.closest('section[id]')?.id || ''
+      onEntityClick(resolvedId, panelId)
+    }
+  }
+
+  const badgeEl = (
+    <span
+      aria-hidden="true"
+      className="pv-mark-type-badge select-none pointer-events-none absolute left-0 bottom-full mb-1 z-30 px-1.5 py-0.5 rounded-[3px] bg-[var(--panel-raised)] border border-[var(--border-strong)] font-sans text-[10px] leading-none font-medium text-[var(--text)] whitespace-nowrap shadow-[0_1px_0_rgba(0,0,0,0.4)]"
+    >
+      {label}
+    </span>
+  )
+
   if (variant === 'restored') {
     const flashClass = restoreFlashing && !active ? 'pv-restore-flash' : ''
     return (
       <mark
+        tabIndex={0}
         data-entity-id={resolvedId}
         data-type={resolvedType}
         data-entity-variant="green"
         data-active={active ? 'true' : undefined}
+        aria-label={`${value}, ${label}, restored locally`}
         title={`${label} · restored locally`}
         onMouseEnter={handleMouseEnter}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
         onClick={handleClick}
-        className={`inline bg-[var(--green-bg)] text-[var(--green)] px-[2px] py-0 rounded-[3px] border-0 outline-none font-mono leading-[inherit] cursor-pointer transition-colors duration-100 ${flashClass}`}
+        onKeyDown={handleKeyDown}
+        className={`pv-entity-mark relative inline bg-[var(--green-bg)] text-[var(--green)] underline decoration-dotted underline-offset-2 px-[2px] py-0 rounded-[3px] border-0 font-mono leading-[inherit] cursor-pointer transition-colors duration-100 ${flashClass}`}
         style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}
       >
+        {badgeEl}
         {value}
       </mark>
     )
@@ -76,16 +108,23 @@ export default function PlaceholderChip({
 
   return (
     <mark
+      tabIndex={0}
       data-entity-id={resolvedId}
       data-type={resolvedType}
       data-entity-variant="amber"
       data-active={active ? 'true' : undefined}
+      aria-label={`${value}, ${label}, ${
+        variant === 'decoy' ? 'fake value in use' : 'masked placeholder'
+      }`}
       title={tooltip}
       onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
       onClick={handleClick}
-      className={`inline bg-[var(--amber-bg)] text-[var(--amber)] px-[2px] py-0 rounded-[3px] border-0 outline-none font-mono leading-[inherit] cursor-pointer transition-colors duration-100 ${
+      onKeyDown={handleKeyDown}
+      className={`pv-entity-mark relative inline bg-[var(--amber-bg)] text-[var(--amber)] underline decoration-solid underline-offset-2 px-[2px] py-0 rounded-[3px] border-0 font-mono leading-[inherit] cursor-pointer transition-colors duration-100 ${
         shouldCrossfade ? 'pv-mask-crossfade' : ''
       }`}
       style={{
@@ -94,6 +133,7 @@ export default function PlaceholderChip({
         ...(shouldCrossfade ? { animationDelay: `${delayMs}ms` } : {})
       }}
     >
+      {badgeEl}
       {value}
     </mark>
   )

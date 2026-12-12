@@ -134,6 +134,15 @@ mark[data-entity-variant='green'][data-active='true'] {
   }
 }
 
+.pv-entity-mark .pv-mark-type-badge {
+  display: none;
+}
+
+.pv-entity-mark:hover .pv-mark-type-badge,
+.pv-entity-mark:focus-visible .pv-mark-type-badge {
+  display: inline-block;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

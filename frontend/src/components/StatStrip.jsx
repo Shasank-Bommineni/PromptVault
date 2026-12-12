@@ -7,9 +7,9 @@ function formatCategoryName(name) {
   return name
 }
 
-function StatBlock({ value, label, hero = false }) {
+function StatBlock({ value, label, hero = false, live }) {
   return (
-    <div className="px-4 py-2 first:pl-0 lg:last:pr-0">
+    <div aria-live={live} className="px-4 py-2 first:pl-0 lg:last:pr-0">
       <div
         className={`font-mono text-[20px] leading-tight font-semibold tabular-nums ${
           hero ? 'text-[var(--green)]' : 'text-[var(--text)]'
@@ -43,11 +43,16 @@ export default function StatStrip({
 
   return (
     <section aria-label="Session telemetry" className="mt-5">
-      <div className="border-y border-[var(--border)] py-2 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border)]">
+      <div
+        aria-live="polite"
+        aria-atomic="false"
+        className="border-y border-[var(--border)] py-2 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border)]"
+      >
         <StatBlock value={uniqueMasked} label="Secrets masked" />
         <StatBlock value={0} label="Raw secrets sent" hero />
         <StatBlock value={restoredTotal} label="Placeholders restored" />
         <StatBlock
+          live="off"
           value={vaultEntries > 0 ? formatDuration(ttlRemaining) : '—'}
           label="Vault clears in"
         />

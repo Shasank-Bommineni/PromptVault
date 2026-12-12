@@ -91,10 +91,28 @@ export default function SanitizedPanel({
     : ''
   const payloadBytes = sanitizeResult ? bytes(new Blob([jsonString]).size) : '0 B'
 
+  const sanitizedTabList = ['masked', 'json', 'entities']
+  const handleTabKeyDown = (e) => {
+    const idx = sanitizedTabList.indexOf(activeTab)
+    if (idx === -1) return
+    let nextIdx = idx
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % sanitizedTabList.length
+    else if (e.key === 'ArrowLeft')
+      nextIdx = (idx - 1 + sanitizedTabList.length) % sanitizedTabList.length
+    else if (e.key === 'Home') nextIdx = 0
+    else if (e.key === 'End') nextIdx = sanitizedTabList.length - 1
+    else return
+    e.preventDefault()
+    const nextTab = sanitizedTabList[nextIdx]
+    onTabChange(nextTab)
+    document.getElementById(`sanitized-tab-${nextTab}`)?.focus()
+  }
+
   const renderMaskedBody = () => {
     if (!sanitizeResult) {
       return (
         <div
+          id={`sanitized-tabpanel-${activeTab}`}
           role="tabpanel"
           aria-labelledby={`sanitized-tab-${activeTab}`}
           tabIndex={0}
@@ -110,6 +128,7 @@ export default function SanitizedPanel({
     if (activeTab === 'json') {
       return (
         <pre
+          id="sanitized-tabpanel-json"
           role="tabpanel"
           aria-labelledby="sanitized-tab-json"
           tabIndex={0}
@@ -124,6 +143,7 @@ export default function SanitizedPanel({
       if (entities.length === 0) {
         return (
           <div
+            id="sanitized-tabpanel-entities"
             role="tabpanel"
             aria-labelledby="sanitized-tab-entities"
             tabIndex={0}
@@ -136,6 +156,7 @@ export default function SanitizedPanel({
 
       return (
         <div
+          id="sanitized-tabpanel-entities"
           role="tabpanel"
           aria-labelledby="sanitized-tab-entities"
           className="flex-1 flex flex-col min-h-0"
@@ -233,6 +254,7 @@ export default function SanitizedPanel({
 
     return (
       <pre
+        id="sanitized-tabpanel-masked"
         role="tabpanel"
         aria-labelledby="sanitized-tab-masked"
         tabIndex={0}
@@ -282,6 +304,7 @@ export default function SanitizedPanel({
           <div
             role="tablist"
             aria-label="Payload views"
+            onKeyDown={handleTabKeyDown}
             className="inline-flex items-center gap-3 border-b border-[var(--border)]"
           >
             <button
@@ -289,6 +312,8 @@ export default function SanitizedPanel({
               type="button"
               role="tab"
               aria-selected={activeTab === 'masked'}
+              aria-controls="sanitized-tabpanel-masked"
+              tabIndex={activeTab === 'masked' ? 0 : -1}
               onClick={() => onTabChange('masked')}
               className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'masked'
@@ -303,6 +328,8 @@ export default function SanitizedPanel({
               type="button"
               role="tab"
               aria-selected={activeTab === 'json'}
+              aria-controls="sanitized-tabpanel-json"
+              tabIndex={activeTab === 'json' ? 0 : -1}
               onClick={() => onTabChange('json')}
               className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'json'
@@ -317,6 +344,8 @@ export default function SanitizedPanel({
               type="button"
               role="tab"
               aria-selected={activeTab === 'entities'}
+              aria-controls="sanitized-tabpanel-entities"
+              tabIndex={activeTab === 'entities' ? 0 : -1}
               onClick={() => onTabChange('entities')}
               className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'entities'

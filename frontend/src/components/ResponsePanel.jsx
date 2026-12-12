@@ -211,10 +211,36 @@ export default function ResponsePanel({
       )
     : []
 
+  const outputTabs = ['restored', 'raw']
+  const handleOutputTabKeyDown = (e) => {
+    const idx = outputTabs.indexOf(viewMode)
+    if (idx === -1) return
+    let nextIdx = idx
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % outputTabs.length
+    else if (e.key === 'ArrowLeft')
+      nextIdx = (idx - 1 + outputTabs.length) % outputTabs.length
+    else if (e.key === 'Home') nextIdx = 0
+    else if (e.key === 'End') nextIdx = outputTabs.length - 1
+    else return
+    e.preventDefault()
+    const nextTab = outputTabs[nextIdx]
+    onViewModeChange(nextTab)
+    document.getElementById(`output-tab-${nextTab}`)?.focus()
+  }
+
   const renderBody = () => {
+    const activeTabId =
+      viewMode === 'restored' ? 'output-tab-restored' : 'output-tab-raw'
+
     if (!analyzeResult) {
       return (
-        <div className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]">
+        <div
+          id="output-tabpanel"
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+          tabIndex={0}
+          className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]"
+        >
           <p className="text-xs text-dim">
             Run Sanitize &amp; ask Gemini to view output.
           </p>
@@ -223,7 +249,13 @@ export default function ResponsePanel({
     }
 
     return (
-      <div className="flex-1 bg-well border border-line rounded-md p-3.5 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]">
+      <div
+        id="output-tabpanel"
+        role="tabpanel"
+        aria-labelledby={activeTabId}
+        tabIndex={0}
+        className="flex-1 bg-well border border-line rounded-md p-3.5 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
+      >
         <MarkdownOutput
           rawMarkdown={
             analyzeResultSeq > 0 && !reducedMotion
@@ -256,12 +288,16 @@ export default function ResponsePanel({
           <div
             role="tablist"
             aria-label="Output views"
+            onKeyDown={handleOutputTabKeyDown}
             className="inline-flex items-center gap-3 border-b border-[var(--border)]"
           >
             <button
+              id="output-tab-restored"
               type="button"
               role="tab"
               aria-selected={viewMode === 'restored'}
+              aria-controls="output-tabpanel"
+              tabIndex={viewMode === 'restored' ? 0 : -1}
               onClick={() => onViewModeChange('restored')}
               className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 cursor-pointer ${
                 viewMode === 'restored'
@@ -272,9 +308,12 @@ export default function ResponsePanel({
               Restored
             </button>
             <button
+              id="output-tab-raw"
               type="button"
               role="tab"
               aria-selected={viewMode === 'raw'}
+              aria-controls="output-tabpanel"
+              tabIndex={viewMode === 'raw' ? 0 : -1}
               onClick={() => onViewModeChange('raw')}
               className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 cursor-pointer ${
                 viewMode === 'raw'
@@ -289,6 +328,8 @@ export default function ResponsePanel({
             type="button"
             onClick={handleCopy}
             disabled={!analyzeResult}
+            title="Copy output"
+            aria-label="Copy output"
             className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink disabled:opacity-40 transition-colors duration-150 cursor-pointer"
           >
             <Copy className="w-3.5 h-3.5" />
