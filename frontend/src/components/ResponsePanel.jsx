@@ -193,29 +193,38 @@ export default function ResponsePanel({
   return (
     <Panel
       id="panel-response"
-      title="Output"
+      title="Response, restored locally"
+      statusText="Restored on this device"
       meta={meta}
       headerRight={
-        <div className="flex items-center gap-1.5">
-          <div className="inline-flex items-center p-0.5 rounded-md bg-well border border-line">
+        <div className="flex items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Output views"
+            className="inline-flex items-center gap-3 border-b border-[var(--border)]"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={viewMode === 'restored'}
               onClick={() => onViewModeChange('restored')}
-              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 cursor-pointer ${
+              className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 cursor-pointer ${
                 viewMode === 'restored'
-                  ? 'bg-plum text-ink'
-                  : 'text-muted hover:text-ink'
+                  ? 'text-[var(--text)] border-[var(--amber)]'
+                  : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
               }`}
             >
               Restored
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={viewMode === 'raw'}
               onClick={() => onViewModeChange('raw')}
-              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 cursor-pointer ${
+              className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 cursor-pointer ${
                 viewMode === 'raw'
-                  ? 'bg-plum text-ink'
-                  : 'text-muted hover:text-ink'
+                  ? 'text-[var(--text)] border-[var(--amber)]'
+                  : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
               }`}
             >
               Masked

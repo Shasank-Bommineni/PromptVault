@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { AlertOctagon, RefreshCw } from 'lucide-react'
+import { AlertOctagon, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import AuditLog from './components/AuditLog.jsx'
 import Header from './components/Header.jsx'
 import RawInputPanel from './components/RawInputPanel.jsx'
@@ -9,6 +9,23 @@ import SecurityProofModal from './components/SecurityProofModal.jsx'
 import StatStrip from './components/StatStrip.jsx'
 import Toast from './components/Toast.jsx'
 import { useAnalyze } from './hooks/useAnalyze.js'
+
+function PanelConnector({ label, direction = 'right' }) {
+  const Icon = direction === 'left' ? ChevronLeft : ChevronRight
+  return (
+    <div
+      aria-hidden="true"
+      className="h-6 xl:h-auto xl:w-6 flex xl:flex-col items-center justify-center gap-1.5 select-none"
+    >
+      <span className="h-px flex-1 xl:h-auto xl:w-px xl:flex-1 bg-[var(--border)]" />
+      <div className="flex xl:flex-col items-center gap-0.5 text-[10px] leading-none text-[var(--text-muted)] whitespace-nowrap">
+        <Icon className="w-3 h-3 shrink-0" />
+        <span>{label}</span>
+      </div>
+      <span className="h-px flex-1 xl:h-auto xl:w-px xl:flex-1 bg-[var(--border)]" />
+    </div>
+  )
+}
 
 export default function App() {
   const {
@@ -112,7 +129,7 @@ export default function App() {
       )}
 
       <main className="flex-1 mx-auto w-full max-w-[1800px] px-5 py-5">
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] gap-y-2 xl:gap-x-3">
           <RawInputPanel
             text={text}
             onTextChange={setText}
@@ -137,6 +154,8 @@ export default function App() {
             onLoadedFileNameChange={setLoadedFileName}
           />
 
+          <PanelConnector label="mask →" direction="right" />
+
           <SanitizedPanel
             sanitizeResult={sanitizeResult}
             activeTab={sanitizedTab}
@@ -144,6 +163,8 @@ export default function App() {
             onNotify={addToast}
             loadedFileName={loadedFileName}
           />
+
+          <PanelConnector label="← restore" direction="left" />
 
           <ResponsePanel
             analyzeResult={analyzeResult}

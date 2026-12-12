@@ -338,7 +338,8 @@ export default function RawInputPanel({
   return (
     <Panel
       id="panel-raw-input"
-      title="Input"
+      title="Your input"
+      statusText="Stays on this device"
       meta={`${charCount.toLocaleString()} chars, ${lineCount} lines`}
       badge={
         secretCount > 0 ? (

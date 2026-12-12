@@ -1,8 +1,12 @@
 import React from 'react'
+import { Lock } from 'lucide-react'
 
 export default function Panel({
   id,
   title,
+  statusText,
+  statusTone = 'muted',
+  accentTop = false,
   meta,
   badge,
   headerRight,
@@ -13,17 +17,34 @@ export default function Panel({
   return (
     <section
       id={id}
+      style={accentTop ? { borderTopColor: 'var(--amber)' } : undefined}
       className={`flex flex-col bg-surface border border-line rounded-lg overflow-hidden ${className}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-line bg-raised/60">
-        <div className="flex items-baseline gap-2.5 min-w-0">
-          <h2 className="text-sm font-semibold text-ink truncate">{title}</h2>
-          {meta && (
-            <span className="text-xs font-mono text-dim truncate tabular-nums">
-              {meta}
-            </span>
+      <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5 border-b border-line bg-raised/60">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
+            <h2 className="text-sm font-semibold text-[var(--text)] truncate">
+              {title}
+            </h2>
+            {meta && (
+              <span className="text-xs font-mono text-dim truncate tabular-nums">
+                {meta}
+              </span>
+            )}
+            {badge}
+          </div>
+          {statusText && (
+            <div
+              className={`mt-0.5 flex items-center gap-1.5 text-xs font-sans ${
+                statusTone === 'amber'
+                  ? 'text-[var(--amber)]'
+                  : 'text-[var(--text-muted)]'
+              }`}
+            >
+              <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{statusText}</span>
+            </div>
           )}
-          {badge}
         </div>
         {headerRight && (
           <div className="flex flex-wrap items-center gap-1.5 max-w-full shrink-0">

@@ -231,13 +231,16 @@ export default function SanitizedPanel({
   return (
     <Panel
       id="panel-sanitized"
-      title="Sanitized"
+      title="What leaves your device"
+      statusText="Only this is sent to Gemini"
+      statusTone="amber"
+      accentTop
       headerRight={
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <div
             role="tablist"
             aria-label="Payload views"
-            className="inline-flex items-center p-0.5 rounded-md bg-well border border-line"
+            className="inline-flex items-center gap-3 border-b border-[var(--border)]"
           >
             <button
               id="sanitized-tab-masked"
@@ -245,10 +248,10 @@ export default function SanitizedPanel({
               role="tab"
               aria-selected={activeTab === 'masked'}
               onClick={() => onTabChange('masked')}
-              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap cursor-pointer ${
+              className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'masked'
-                  ? 'bg-plum text-ink'
-                  : 'text-muted hover:text-ink'
+                  ? 'text-[var(--text)] border-[var(--amber)]'
+                  : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
               }`}
             >
               Payload
@@ -259,10 +262,10 @@ export default function SanitizedPanel({
               role="tab"
               aria-selected={activeTab === 'json'}
               onClick={() => onTabChange('json')}
-              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap cursor-pointer ${
+              className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'json'
-                  ? 'bg-plum text-ink'
-                  : 'text-muted hover:text-ink'
+                  ? 'text-[var(--text)] border-[var(--amber)]'
+                  : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
               }`}
             >
               JSON
@@ -273,10 +276,10 @@ export default function SanitizedPanel({
               role="tab"
               aria-selected={activeTab === 'entities'}
               onClick={() => onTabChange('entities')}
-              className={`px-2 py-0.5 text-xs font-medium rounded transition-colors duration-150 whitespace-nowrap cursor-pointer ${
+              className={`pb-1.5 pt-0.5 text-xs font-medium border-b-2 -mb-px transition-colors duration-150 whitespace-nowrap cursor-pointer ${
                 activeTab === 'entities'
-                  ? 'bg-plum text-ink'
-                  : 'text-muted hover:text-ink'
+                  ? 'text-[var(--text)] border-[var(--amber)]'
+                  : 'text-[var(--text-muted)] border-transparent hover:text-[var(--text)]'
               }`}
             >
               {`Entities (${entities.length})`}
