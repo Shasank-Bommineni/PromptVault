@@ -37,6 +37,13 @@ export default function App() {
     vaultStats,
     auditRows,
     auditTotal,
+    customRules,
+    addCustomRule,
+    removeCustomRule,
+    loadedFileName,
+    setLoadedFileName,
+    sessionEntities,
+    rehydrateExternal,
     loadSample,
     runSanitize,
     runAnalyze,
@@ -120,6 +127,11 @@ export default function App() {
             onNotify={addToast}
             loading={loading}
             sanitizing={sanitizing}
+            customRules={customRules}
+            onAddCustomRule={addCustomRule}
+            onRemoveCustomRule={removeCustomRule}
+            loadedFileName={loadedFileName}
+            onLoadedFileNameChange={setLoadedFileName}
           />
 
           <SanitizedPanel
@@ -127,6 +139,7 @@ export default function App() {
             activeTab={sanitizedTab}
             onTabChange={setSanitizedTab}
             onNotify={addToast}
+            loadedFileName={loadedFileName}
           />
 
           <ResponsePanel
@@ -136,6 +149,9 @@ export default function App() {
             viewMode={viewMode}
             onViewModeChange={setViewMode}
             onNotify={addToast}
+            onRehydrateExternal={rehydrateExternal}
+            sessionEntities={sessionEntities}
+            vaultEntries={vaultStats?.entries ?? 0}
           />
         </div>
 

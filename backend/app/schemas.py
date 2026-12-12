@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class CustomRuleIn(BaseModel):
+    """User-defined regex detection rule supplied per request."""
+
+    name: str
+    pattern: str
+    category: Literal["secret", "credential", "pii", "network"] = "secret"
+    weight: int = Field(default=25, ge=1, le=50)
 
 
 class AnalyzeRequest(BaseModel):
@@ -16,6 +25,7 @@ class AnalyzeRequest(BaseModel):
     instruction: str = ""
     session_id: str | None = None
     masking_mode: Literal["SHADOW_TWIN", "TAG_MODE"] = "TAG_MODE"
+    custom_rules: list[CustomRuleIn] = Field(default_factory=list)
 
 
 class SanitizeRequest(BaseModel):
@@ -25,6 +35,7 @@ class SanitizeRequest(BaseModel):
     mode: Literal["developer", "enterprise"] = "developer"
     instruction: str = ""
     masking_mode: Literal["SHADOW_TWIN", "TAG_MODE"] = "TAG_MODE"
+    custom_rules: list[CustomRuleIn] = Field(default_factory=list)
 
 
 class EntityOut(BaseModel):
@@ -122,6 +133,21 @@ class AnalyzeResponse(SanitizeResponse):
     model: ModelOut
     rehydration: RehydrateOut
     audit: list[AuditRowOut]
+
+
+class RehydrateRequest(BaseModel):
+    """Request payload for standalone output re-hydration."""
+
+    text: str
+    session_id: str
+
+
+class RehydrateResponse(BaseModel):
+    """Response from POST /api/rehydrate."""
+
+    session_id: str
+    restored_text: str
+    rehydration: RehydrateOut
 
 
 class ErrorBody(BaseModel):

@@ -1,4 +1,4 @@
-"""Core privacy endpoints: /sanitize, /analyze, /vault/purge, /vault/stats."""
+"""Core privacy endpoints: /sanitize, /analyze, /rehydrate, /vault/purge, /vault/stats."""
 
 from __future__ import annotations
 
@@ -19,9 +19,12 @@ from app.privacy.vault import vault_store
 from app.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
+    CustomRuleIn,
     EntityOut,
     LeakGuardOut,
     ModelOut,
+    RehydrateRequest,
+    RehydrateResponse,
     SanitizeRequest,
     SanitizeResponse,
     ShadowTwinStatsOut,
@@ -104,6 +107,29 @@ def _shadow_stats(masking_mode: str, entity_count: int) -> ShadowTwinStatsOut | 
     return None
 
 
+def _mask_with_custom_rules(
+    composed: str,
+    mode: str,
+    masking_mode: str,
+    custom_rules: list[CustomRuleIn],
+) -> tuple[MaskResult, dict[str, int]]:
+    """Run masking with validated custom rules and build per-entity risk weights."""
+    try:
+        mask_res = mask(
+            composed,
+            mode=mode,
+            masking_mode=masking_mode,
+            custom_rules=custom_rules,
+        )
+    except ValueError as exc:
+        raise AppError(422, "INVALID_CUSTOM_RULE", str(exc)) from exc
+    custom_weights = {
+        f"CUSTOM_{rule.name.strip().upper()}": rule.weight
+        for rule in custom_rules
+    }
+    return mask_res, custom_weights
+
+
 @router.post("/sanitize", response_model=SanitizeResponse)
 def sanitize_only(body: SanitizeRequest, request: Request) -> SanitizeResponse:
     """Perform local-only detection, masking, risk scoring, and leak verification."""
@@ -111,7 +137,12 @@ def sanitize_only(body: SanitizeRequest, request: Request) -> SanitizeResponse:
     request_id = getattr(request.state, "request_id", None) or uuid.uuid4().hex[:12]
 
     composed = _compose_text(body.text, body.instruction)
-    mask_res = mask(composed, mode=body.mode, masking_mode=body.masking_mode)
+    mask_res, custom_weights = _mask_with_custom_rules(
+        composed,
+        mode=body.mode,
+        masking_mode=body.masking_mode,
+        custom_rules=body.custom_rules,
+    )
     system_instruction = build_system_prompt(
         task="explain",
         instruction=body.instruction,
@@ -119,7 +150,9 @@ def sanitize_only(body: SanitizeRequest, request: Request) -> SanitizeResponse:
     )
     outbound_payload = _build_outbound_payload(mask_res.text, system_instruction)
     leak_guard = _run_leak_guard(outbound_payload, mask_res.mapping)
-    risk = compute_risk(mask_res.entities, len(composed))
+    risk = compute_risk(
+        mask_res.entities, len(composed), custom_weights=custom_weights
+    )
 
     return SanitizeResponse(
         request_id=request_id,
@@ -144,7 +177,12 @@ def analyze(body: AnalyzeRequest, request: Request) -> AnalyzeResponse:
     session_id = body.session_id or uuid.uuid4().hex
 
     composed = _compose_text(body.text, body.instruction)
-    mask_res = mask(composed, mode=body.mode, masking_mode=body.masking_mode)
+    mask_res, custom_weights = _mask_with_custom_rules(
+        composed,
+        mode=body.mode,
+        masking_mode=body.masking_mode,
+        custom_rules=body.custom_rules,
+    )
     system_instruction = build_system_prompt(
         task=body.task,
         instruction=body.instruction,
@@ -205,7 +243,9 @@ def analyze(body: AnalyzeRequest, request: Request) -> AnalyzeResponse:
         if w not in warnings:
             warnings.append(w)
 
-    risk = compute_risk(mask_res.entities, len(composed))
+    risk = compute_risk(
+        mask_res.entities, len(composed), custom_weights=custom_weights
+    )
     audit_rows = audit_store.record_entities(
         mask_res.entities, mask_res.mapping, session_id=session_id
     )
@@ -228,6 +268,19 @@ def analyze(body: AnalyzeRequest, request: Request) -> AnalyzeResponse:
         model=model_out,
         rehydration=rehydration,
         audit=audit_rows,
+    )
+
+
+@router.post("/rehydrate", response_model=RehydrateResponse)
+def rehydrate_text(body: RehydrateRequest) -> RehydrateResponse:
+    """Restore placeholders or shadow decoys in external text from the session vault."""
+    _validate_text(body.text)
+    mapping = vault_store.get_mapping(body.session_id)
+    restored_text, rehydration = rehydrate(body.text, mapping)
+    return RehydrateResponse(
+        session_id=body.session_id,
+        restored_text=restored_text,
+        rehydration=rehydration,
     )
 
 

@@ -61,6 +61,12 @@ export const analyze = (payload) =>
     body: JSON.stringify(payload)
   })
 
+export const rehydrateText = (payload) =>
+  req('/api/rehydrate', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  })
+
 export const getAudit = (limit = 50, sessionId = '') => {
   const qs = new URLSearchParams({ limit: String(limit) })
   if (sessionId) qs.set('session_id', sessionId)

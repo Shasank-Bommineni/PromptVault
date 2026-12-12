@@ -38,6 +38,129 @@ export function splitByTerms(text, terms) {
     }))
 }
 
+const TOLERANT_TAG_RE =
+  /\[\s*\[\s*[A-Za-z0-9_]+?\s*\]\s*\]|\[\s*[A-Za-z0-9_]+_\d+\s*\]|\b[A-Za-z][A-Za-z0-9_]*_\d+\b/g
+
+function alignSegments(
+  inputSegments,
+  restoredText,
+  entityTypeByPlaceholder,
+  sortedKnownTerms,
+  knownMeta
+) {
+  const out = []
+  let cursor = 0
+
+  for (let i = 0; i < inputSegments.length; i += 1) {
+    const seg = inputSegments[i]
+    if (seg.type === 'text') {
+      if (!restoredText.startsWith(seg.value, cursor)) return null
+      out.push({ type: 'text', value: seg.value })
+      cursor += seg.value.length
+      continue
+    }
+
+    const next = inputSegments[i + 1]
+    let restoredVal = null
+
+    if (!next) {
+      restoredVal = restoredText.slice(cursor)
+      cursor = restoredText.length
+    } else if (next.type === 'text') {
+      const matchedKnown = sortedKnownTerms.find(
+        (term) =>
+          restoredText.startsWith(term, cursor) &&
+          restoredText.startsWith(next.value, cursor + term.length)
+      )
+      if (matchedKnown !== undefined) {
+        restoredVal = matchedKnown
+        cursor += matchedKnown.length
+      } else {
+        const nextIdx = restoredText.indexOf(next.value, cursor)
+        if (nextIdx === -1) return null
+        restoredVal = restoredText.slice(cursor, nextIdx)
+        cursor = nextIdx
+      }
+    } else if (restoredText.startsWith(seg.value, cursor)) {
+      restoredVal = seg.value
+      cursor += seg.value.length
+    } else {
+      const matchedKnown = sortedKnownTerms.find((term) =>
+        restoredText.startsWith(term, cursor)
+      )
+      if (!matchedKnown) return null
+      restoredVal = matchedKnown
+      cursor += matchedKnown.length
+    }
+
+    if (!restoredVal) continue
+    if (restoredVal === seg.value) {
+      out.push({ type: 'text', value: restoredVal })
+    } else {
+      const entityType =
+        entityTypeByPlaceholder.get(seg.value) || knownMeta.get(restoredVal)
+      out.push({ type: 'match', value: restoredVal, entityType })
+    }
+  }
+
+  if (cursor !== restoredText.length) return null
+  if (out.map((s) => s.value).join('') !== restoredText) return null
+  return out
+}
+
+/**
+ * Segment restored external output so restored placeholders/decoys can be highlighted
+ * without persisting raw secret mappings in client state.
+ */
+export function splitRestoredOutput(
+  inputText,
+  restoredText,
+  { sessionEntities = [], knownTerms = [], knownMeta = new Map() } = {}
+) {
+  if (!restoredText) return []
+  if (!inputText || inputText === restoredText) {
+    return [{ type: 'text', value: restoredText }]
+  }
+
+  const sortedKnownTerms = Array.from(
+    new Set((knownTerms || []).filter((t) => typeof t === 'string' && t.length > 0))
+  ).sort((a, b) => b.length - a.length)
+
+  const entityTypeByPlaceholder = new Map()
+  const candidateTokens = []
+  for (const ent of sessionEntities) {
+    if (ent?.placeholder) {
+      entityTypeByPlaceholder.set(ent.placeholder, ent.entity_type)
+      candidateTokens.push(ent.placeholder)
+    }
+  }
+  for (const match of inputText.matchAll(TOLERANT_TAG_RE)) {
+    if (match[0]) candidateTokens.push(match[0])
+  }
+
+  const inputSegments = splitByTerms(inputText, candidateTokens)
+  if (inputSegments.some((s) => s.type === 'match')) {
+    const aligned = alignSegments(
+      inputSegments,
+      restoredText,
+      entityTypeByPlaceholder,
+      sortedKnownTerms,
+      knownMeta
+    )
+    if (aligned) return aligned
+  }
+
+  if (sortedKnownTerms.length > 0) {
+    return splitByTerms(restoredText, sortedKnownTerms).map((seg) =>
+      seg.type === 'match'
+        ? { ...seg, entityType: knownMeta.get(seg.value) }
+        : seg
+    )
+  }
+
+  return [{ type: 'text', value: restoredText }]
+}
+
 export function truncateHash(h, n = 16) {
   if (!h) return '—'
   return h.length > n ? `${h.slice(0, n)}…` : h
