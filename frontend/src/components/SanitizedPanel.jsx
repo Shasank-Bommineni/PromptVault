@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Copy, Download } from 'lucide-react'
 import Panel from './Panel.jsx'
 import PlaceholderChip from './PlaceholderChip.jsx'
+import { useReducedMotion } from '../hooks/useReducedMotion.js'
 import { bytes, split, splitByTerms } from '../lib/highlight.js'
 
 const CATEGORY_BADGES = {
@@ -16,11 +17,38 @@ export default function SanitizedPanel({
   activeTab,
   onTabChange,
   onNotify,
-  loadedFileName = ''
+  loadedFileName = '',
+  analyzeRunSeq = 0,
+  analyzeResultSeq = 0
 }) {
+  const reducedMotion = useReducedMotion()
+  const [maskAnimateKey, setMaskAnimateKey] = useState(0)
+  const lastAnimatedRunRef = useRef(0)
+
   const entities = sanitizeResult?.entities || []
   const entityLookup = new Map(entities.map((e) => [e.placeholder, e]))
   const isShadowTwin = sanitizeResult?.masking_mode === 'SHADOW_TWIN'
+
+  useEffect(() => {
+    if (reducedMotion || !analyzeRunSeq) {
+      setMaskAnimateKey(0)
+      return undefined
+    }
+    if (entities.length === 0) return undefined
+    if (lastAnimatedRunRef.current === analyzeRunSeq) return undefined
+    lastAnimatedRunRef.current = analyzeRunSeq
+    let endTimer = null
+    const startTimer = setTimeout(() => {
+      setMaskAnimateKey(analyzeRunSeq)
+      endTimer = setTimeout(() => {
+        setMaskAnimateKey(0)
+      }, 450)
+    }, 320)
+    return () => {
+      clearTimeout(startTimer)
+      if (endTimer) clearTimeout(endTimer)
+    }
+  }, [analyzeRunSeq, analyzeResultSeq, entities.length, reducedMotion])
 
   const handleCopy = async () => {
     if (!sanitizeResult) return
@@ -198,6 +226,11 @@ export default function SanitizedPanel({
         )
       : split(sanitizeResult.sanitized_text)
 
+    const tokenTotal = segments.filter(
+      (s) => s.type === 'placeholder' || s.type === 'match'
+    ).length
+    let tokenCursor = 0
+
     return (
       <pre
         role="tabpanel"
@@ -211,13 +244,22 @@ export default function SanitizedPanel({
             return <React.Fragment key={idx}>{seg.value}</React.Fragment>
           }
           const ent = entityLookup.get(seg.value)
+          const staggerIndex = tokenCursor
+          tokenCursor += 1
           return (
             <PlaceholderChip
-              key={idx}
+              key={
+                maskAnimateKey > 0
+                  ? `${maskAnimateKey}-${staggerIndex}`
+                  : idx
+              }
               value={seg.value}
               entityId={ent?.placeholder ?? seg.value}
               entityType={ent?.entity_type}
               variant={isShadowTwin ? 'decoy' : 'tag'}
+              staggerIndex={staggerIndex}
+              staggerTotal={tokenTotal}
+              animateMask={maskAnimateKey > 0}
             />
           )
         })}

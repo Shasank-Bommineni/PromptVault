@@ -65,6 +65,8 @@ export default function App() {
     sessionEntities,
     selfTestResult,
     selfTestLoading,
+    analyzeRunSeq,
+    analyzeResultSeq,
     triggerSelfTest,
     downloadComplianceReport,
     rehydrateExternal,
@@ -159,6 +161,7 @@ export default function App() {
               onRemoveCustomRule={removeCustomRule}
               loadedFileName={loadedFileName}
               onLoadedFileNameChange={setLoadedFileName}
+              analyzeRunSeq={analyzeRunSeq}
             />
 
             <PanelConnector label="mask →" direction="right" />
@@ -169,12 +172,15 @@ export default function App() {
               onTabChange={setSanitizedTab}
               onNotify={addToast}
               loadedFileName={loadedFileName}
+              analyzeRunSeq={analyzeRunSeq}
+              analyzeResultSeq={analyzeResultSeq}
             />
 
             <PanelConnector label="← restore" direction="left" />
 
             <ResponsePanel
               analyzeResult={analyzeResult}
+              analyzeResultSeq={analyzeResultSeq}
               rawText={text}
               instruction={instruction}
               viewMode={viewMode}

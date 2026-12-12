@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   ChevronDown,
@@ -10,11 +10,13 @@ import {
 import MarkdownOutput from './MarkdownOutput.jsx'
 import Panel from './Panel.jsx'
 import PlaceholderChip from './PlaceholderChip.jsx'
+import { useReducedMotion } from '../hooks/useReducedMotion.js'
 import { splitByTerms, splitRestoredOutput } from '../lib/highlight.js'
 import { buildPlaceholderRestoreMap } from '../lib/markdown.js'
 
 export default function ResponsePanel({
   analyzeResult,
+  analyzeResultSeq = 0,
   rawText,
   instruction,
   viewMode,
@@ -24,10 +26,58 @@ export default function ResponsePanel({
   sessionEntities = [],
   vaultEntries = 0
 }) {
+  const reducedMotion = useReducedMotion()
   const [rehydrateOpen, setRehydrateOpen] = useState(false)
   const [externalText, setExternalText] = useState('')
   const [rehydrating, setRehydrating] = useState(false)
   const [rehydrateResult, setRehydrateResult] = useState(null)
+  const [streamedMarkdown, setStreamedMarkdown] = useState('')
+  const [restoreFlashing, setRestoreFlashing] = useState(false)
+
+  useEffect(() => {
+    const fullText = analyzeResult?.raw_response_text || ''
+    if (!analyzeResult || !fullText) {
+      setStreamedMarkdown('')
+      setRestoreFlashing(false)
+      return undefined
+    }
+
+    if (reducedMotion || !analyzeResultSeq) {
+      setStreamedMarkdown(fullText)
+      setRestoreFlashing(false)
+      return undefined
+    }
+
+    setRestoreFlashing(false)
+    const steps = Math.min(22, Math.max(8, Math.ceil(fullText.length / 40)))
+    const chunkSize = Math.ceil(fullText.length / steps)
+    let cursor = Math.min(fullText.length, chunkSize)
+    setStreamedMarkdown(fullText.slice(0, cursor))
+
+    let flashTimer = null
+    const interval = setInterval(() => {
+      cursor = Math.min(fullText.length, cursor + chunkSize)
+      if (cursor < fullText.length) {
+        const nextSpace = fullText.indexOf(' ', cursor)
+        if (nextSpace !== -1 && nextSpace - cursor <= 18) {
+          cursor = nextSpace + 1
+        }
+      }
+      setStreamedMarkdown(fullText.slice(0, cursor))
+      if (cursor >= fullText.length) {
+        clearInterval(interval)
+        setRestoreFlashing(true)
+        flashTimer = setTimeout(() => {
+          setRestoreFlashing(false)
+        }, 650)
+      }
+    }, 28)
+
+    return () => {
+      clearInterval(interval)
+      if (flashTimer) clearTimeout(flashTimer)
+    }
+  }, [analyzeResult, analyzeResultSeq, reducedMotion])
 
   const model = analyzeResult?.model
   const meta = model
@@ -175,11 +225,16 @@ export default function ResponsePanel({
     return (
       <div className="flex-1 bg-well border border-line rounded-md p-3.5 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]">
         <MarkdownOutput
-          rawMarkdown={analyzeResult.raw_response_text}
+          rawMarkdown={
+            analyzeResultSeq > 0 && !reducedMotion
+              ? streamedMarkdown
+              : analyzeResult.raw_response_text
+          }
           viewMode={viewMode}
           isShadowTwin={isShadowTwin}
           entities={entities}
           placeholderToOriginal={placeholderToOriginal}
+          restoreFlashing={restoreFlashing}
           onNotify={onNotify}
         />
       </div>

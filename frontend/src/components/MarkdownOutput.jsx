@@ -39,7 +39,7 @@ function FencedCodeBlock({ codeText, children, onNotify }) {
   )
 }
 
-function domNodeToReact(node, key, onNotify) {
+function domNodeToReact(node, key, onNotify, restoreFlashing) {
   if (!node) return null
 
   if (node.nodeType === Node.TEXT_NODE) {
@@ -48,7 +48,7 @@ function domNodeToReact(node, key, onNotify) {
 
   if (node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
     return Array.from(node.childNodes).map((child, idx) =>
-      domNodeToReact(child, `${key}-${idx}`, onNotify)
+      domNodeToReact(child, `${key}-${idx}`, onNotify, restoreFlashing)
     )
   }
 
@@ -69,6 +69,7 @@ function domNodeToReact(node, key, onNotify) {
         entityId={entityId}
         entityType={entityType}
         variant={variant}
+        restoreFlashing={variant === 'restored' ? restoreFlashing : false}
       />
     )
   }
@@ -76,7 +77,7 @@ function domNodeToReact(node, key, onNotify) {
   const children = VOID_TAGS.has(tag)
     ? undefined
     : Array.from(node.childNodes).map((child, idx) =>
-        domNodeToReact(child, `${key}-${idx}`, onNotify)
+        domNodeToReact(child, `${key}-${idx}`, onNotify, restoreFlashing)
       )
 
   if (tag === 'pre') {
@@ -118,6 +119,7 @@ export default function MarkdownOutput({
   isShadowTwin,
   entities,
   placeholderToOriginal,
+  restoreFlashing = false,
   onNotify
 }) {
   const rendered = useMemo(() => {
@@ -127,8 +129,16 @@ export default function MarkdownOutput({
       entities,
       placeholderToOriginal
     })
-    return domNodeToReact(fragment, 'md', onNotify)
-  }, [rawMarkdown, viewMode, isShadowTwin, entities, placeholderToOriginal, onNotify])
+    return domNodeToReact(fragment, 'md', onNotify, restoreFlashing)
+  }, [
+    rawMarkdown,
+    viewMode,
+    isShadowTwin,
+    entities,
+    placeholderToOriginal,
+    restoreFlashing,
+    onNotify
+  ])
 
   return <div className="pv-markdown">{rendered}</div>
 }

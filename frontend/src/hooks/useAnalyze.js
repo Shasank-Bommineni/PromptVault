@@ -71,6 +71,8 @@ export function useAnalyze() {
   const [sessionEntities, setSessionEntities] = useState([])
   const [selfTestResult, setSelfTestResult] = useState(null)
   const [selfTestLoading, setSelfTestLoading] = useState(false)
+  const [analyzeRunSeq, setAnalyzeRunSeq] = useState(0)
+  const [analyzeResultSeq, setAnalyzeResultSeq] = useState(0)
 
   const skipNextDebounceRef = useRef(false)
 
@@ -406,6 +408,7 @@ export function useAnalyze() {
 
   const runAnalyze = useCallback(async () => {
     if (!text.trim()) return
+    setAnalyzeRunSeq((n) => n + 1)
     setLoading(true)
     setError(null)
     try {
@@ -434,6 +437,7 @@ export function useAnalyze() {
       })
       setSanitizeSnapshot({ text, instruction })
       setAnalyzeResult(res)
+      setAnalyzeResultSeq((n) => n + 1)
       if (Array.isArray(res.entities) && res.entities.length > 0) {
         setSessionEntities((prev) => {
           const merged = new Map(prev.map((item) => [item.placeholder, item]))
@@ -550,6 +554,8 @@ export function useAnalyze() {
     sessionEntities,
     selfTestResult,
     selfTestLoading,
+    analyzeRunSeq,
+    analyzeResultSeq,
     triggerSelfTest,
     downloadComplianceReport,
     rehydrateExternal,

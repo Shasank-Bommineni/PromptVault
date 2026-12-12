@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ChevronDown,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import Panel from './Panel.jsx'
 import { useEntityLink } from './EntityLinkContext.jsx'
+import { useReducedMotion } from '../hooks/useReducedMotion.js'
 import { countLines } from '../lib/format.js'
 
 const MAX_CHARS = 50000
@@ -175,13 +176,15 @@ export default function RawInputPanel({
   onAddCustomRule,
   onRemoveCustomRule,
   loadedFileName = '',
-  onLoadedFileNameChange
+  onLoadedFileNameChange,
+  analyzeRunSeq = 0
 }) {
   const fileInputRef = useRef(null)
   const ruleNameInputRef = useRef(null)
   const rulePatternInputRef = useRef(null)
   const textareaRef = useRef(null)
   const backdropRef = useRef(null)
+  const sweepBackdropRef = useRef(null)
 
   const [isDragging, setIsDragging] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -190,6 +193,9 @@ export default function RawInputPanel({
   const [ruleCategory, setRuleCategory] = useState('secret')
   const [ruleValidation, setRuleValidation] = useState(null)
   const [hoveredInputId, setHoveredInputId] = useState(null)
+  const [sweepKey, setSweepKey] = useState(0)
+
+  const reducedMotion = useReducedMotion()
 
   const {
     isEntityActive,
@@ -222,6 +228,10 @@ export default function RawInputPanel({
     if (Math.abs(backdropRef.current.scrollLeft - textareaRef.current.scrollLeft) >= 1) {
       backdropRef.current.scrollLeft = textareaRef.current.scrollLeft
     }
+    if (sweepBackdropRef.current) {
+      sweepBackdropRef.current.scrollTop = textareaRef.current.scrollTop
+      sweepBackdropRef.current.scrollLeft = textareaRef.current.scrollLeft
+    }
   }, [])
 
   const syncScrollFromBackdrop = useCallback(() => {
@@ -232,11 +242,27 @@ export default function RawInputPanel({
     if (Math.abs(textareaRef.current.scrollLeft - backdropRef.current.scrollLeft) >= 1) {
       textareaRef.current.scrollLeft = backdropRef.current.scrollLeft
     }
+    if (sweepBackdropRef.current) {
+      sweepBackdropRef.current.scrollTop = backdropRef.current.scrollTop
+      sweepBackdropRef.current.scrollLeft = backdropRef.current.scrollLeft
+    }
   }, [])
 
   useLayoutEffect(() => {
     syncScroll()
-  }, [text, highlightSegments, syncScroll])
+  }, [text, highlightSegments, sweepKey, syncScroll])
+
+  useEffect(() => {
+    if (!analyzeRunSeq || reducedMotion) {
+      setSweepKey(0)
+      return undefined
+    }
+    setSweepKey(analyzeRunSeq)
+    const timer = setTimeout(() => {
+      setSweepKey(0)
+    }, 420)
+    return () => clearTimeout(timer)
+  }, [analyzeRunSeq, reducedMotion])
 
   const findInputEntityAtPoint = useCallback((clientX, clientY) => {
     const backdrop = backdropRef.current
@@ -641,6 +667,33 @@ export default function RawInputPanel({
             )}
             {text.endsWith('\n') ? ' ' : null}
           </div>
+
+          {sweepKey > 0 && secretCount > 0 && !reducedMotion && (
+            <div
+              key={sweepKey}
+              ref={sweepBackdropRef}
+              aria-hidden="true"
+              className="pv-input-sweep-layer input-highlight-backdrop pointer-events-none select-none absolute inset-0 overflow-auto whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed p-3 text-transparent bg-transparent"
+            >
+              {highlightSegments.map((seg, idx) =>
+                seg.highlighted ? (
+                  <mark
+                    key={`sweep-${seg.start}-${seg.end}-${idx}`}
+                    className="bg-[var(--amber-bg-active)] text-transparent border-b border-[var(--amber)] rounded-[3px] p-0 m-0"
+                    style={{
+                      boxDecorationBreak: 'clone',
+                      WebkitBoxDecorationBreak: 'clone'
+                    }}
+                  >
+                    {seg.value}
+                  </mark>
+                ) : (
+                  <React.Fragment key={idx}>{seg.value}</React.Fragment>
+                )
+              )}
+              {text.endsWith('\n') ? ' ' : null}
+            </div>
+          )}
 
           <textarea
             ref={textareaRef}

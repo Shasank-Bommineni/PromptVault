@@ -72,6 +72,63 @@ mark[data-entity-variant='green'][data-active='true'] {
   outline-offset: -1px;
 }
 
+@keyframes pv-sweep-ltr {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 1;
+  }
+  80% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+
+.pv-input-sweep-layer {
+  animation: pv-sweep-ltr 400ms ease-out forwards;
+}
+
+@keyframes pv-mask-crossfade {
+  0% {
+    opacity: 0.15;
+    background-color: var(--red-bg);
+    color: var(--red);
+  }
+  100% {
+    opacity: 1;
+    background-color: var(--amber-bg);
+    color: var(--amber);
+  }
+}
+
+.pv-mask-crossfade {
+  animation: pv-mask-crossfade 160ms ease-out both;
+}
+
+@keyframes pv-restore-flash {
+  0% {
+    background-color: var(--green-bg-active);
+  }
+  100% {
+    background-color: var(--green-bg);
+  }
+}
+
+.pv-restore-flash {
+  animation: pv-restore-flash 600ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-input-sweep-layer,
+  .pv-mask-crossfade,
+  .pv-restore-flash {
+    animation: none !important;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
