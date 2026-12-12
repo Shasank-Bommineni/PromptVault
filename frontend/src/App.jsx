@@ -3,6 +3,7 @@ import { AlertOctagon, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react
 import AuditLog from './components/AuditLog.jsx'
 import { EntityLinkProvider } from './components/EntityLinkContext.jsx'
 import Header from './components/Header.jsx'
+import OutboundDrawer from './components/OutboundDrawer.jsx'
 import RawInputPanel from './components/RawInputPanel.jsx'
 import ResponsePanel from './components/ResponsePanel.jsx'
 import SanitizedPanel from './components/SanitizedPanel.jsx'
@@ -81,6 +82,7 @@ export default function App() {
   } = useAnalyze()
 
   const [securityModalOpen, setSecurityModalOpen] = useState(false)
+  const [outboundDrawerOpen, setOutboundDrawerOpen] = useState(false)
 
   const handleOpenSecurityProof = () => {
     setSecurityModalOpen(true)
@@ -88,9 +90,7 @@ export default function App() {
   }
 
   const handleViewOutboundJson = () => {
-    setSanitizedTab('json')
-    const el = document.getElementById('panel-sanitized')
-    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    setOutboundDrawerOpen(true)
   }
 
   const uniqueSecretsCount = new Set(
@@ -216,6 +216,13 @@ export default function App() {
         loading={selfTestLoading}
         onRerun={triggerSelfTest}
         onClose={() => setSecurityModalOpen(false)}
+      />
+
+      <OutboundDrawer
+        open={outboundDrawerOpen}
+        onClose={() => setOutboundDrawerOpen(false)}
+        sanitizeResult={sanitizeResult}
+        onNotify={addToast}
       />
 
       <Toast toasts={toasts} onDismiss={dismissToast} />
