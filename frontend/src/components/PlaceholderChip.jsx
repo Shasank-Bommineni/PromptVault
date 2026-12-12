@@ -86,7 +86,7 @@ export default function PlaceholderChip({
         onBlur={handleBlur}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
-        className={`pv-entity-mark relative inline bg-[var(--green-bg)] text-[var(--green)] underline decoration-dotted underline-offset-2 px-[2px] py-0 rounded-[3px] border-0 font-mono leading-[inherit] cursor-pointer transition-colors duration-100 ${flashClass}`}
+        className={`pv-entity-mark relative inline bg-[var(--green-bg)] text-[var(--green)] border-b border-[var(--green)] no-underline px-[2px] py-0 rounded-[3px] font-mono leading-[inherit] cursor-pointer transition-colors duration-100 ${flashClass}`}
         style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}
       >
         {badgeEl}
@@ -124,7 +124,7 @@ export default function PlaceholderChip({
       onBlur={handleBlur}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      className={`pv-entity-mark relative inline bg-[var(--amber-bg)] text-[var(--amber)] underline decoration-solid underline-offset-2 px-[2px] py-0 rounded-[3px] border-0 font-mono leading-[inherit] cursor-pointer transition-colors duration-100 ${
+      className={`pv-entity-mark relative inline bg-[var(--amber-bg)] text-[var(--amber)] border-b border-[var(--amber)] no-underline px-[2px] py-0 rounded-[3px] font-mono leading-[inherit] cursor-pointer transition-colors duration-100 ${
         shouldCrossfade ? 'pv-mask-crossfade' : ''
       }`}
       style={{

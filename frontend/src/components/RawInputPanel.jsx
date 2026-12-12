@@ -688,7 +688,7 @@ export default function RawInputPanel({
                   data-type={seg.entityType || 'ENTITY'}
                   data-entity-variant="red"
                   data-active={isEntityActive(seg.entityId) ? 'true' : undefined}
-                  className="bg-[var(--red-bg)] text-transparent border-b border-[var(--red)] rounded-[3px] p-0 m-0"
+                  className="bg-[var(--red-bg)] text-transparent border-b border-[var(--red)] no-underline rounded-[3px] p-0 m-0"
                   style={{
                     boxDecorationBreak: 'clone',
                     WebkitBoxDecorationBreak: 'clone'
@@ -744,7 +744,7 @@ export default function RawInputPanel({
             autoComplete="off"
             placeholder="Paste or drop code, .env, DB URIs, keys, or PII..."
             style={{ cursor: hoveredInputId ? 'pointer' : 'text' }}
-            className="relative z-10 w-full flex-1 min-h-0 block whitespace-pre-wrap break-words font-mono text-[var(--code-size)] leading-relaxed bg-transparent border-0 p-3 text-ink placeholder:text-dim resize-none focus:outline-none overflow-auto"
+            className="relative z-10 w-full flex-1 min-h-0 block whitespace-pre-wrap break-words font-mono text-[var(--code-size)] leading-relaxed bg-transparent border-0 p-3 text-[var(--text)] placeholder:text-dim resize-none focus:outline-none overflow-auto"
           />
         </div>
 
