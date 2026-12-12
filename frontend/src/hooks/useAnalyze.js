@@ -6,8 +6,18 @@ import {
   getSamples as apiGetSamples,
   getVaultStats as apiGetVaultStats,
   purgeVault as apiPurgeVault,
+  rehydrateText as apiRehydrateText,
   sanitize as apiSanitize
 } from '../lib/api.js'
+
+function serializeCustomRules(rules) {
+  return (rules || []).map(({ name, pattern, category, weight }) => ({
+    name,
+    pattern,
+    category,
+    weight
+  }))
+}
 
 function createSessionId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -53,6 +63,9 @@ export function useAnalyze() {
   })
   const [auditRows, setAuditRows] = useState([])
   const [auditTotal, setAuditTotal] = useState(0)
+  const [customRules, setCustomRules] = useState([])
+  const [loadedFileName, setLoadedFileName] = useState('')
+  const [sessionEntities, setSessionEntities] = useState([])
 
   const skipNextDebounceRef = useRef(false)
 
@@ -102,7 +115,13 @@ export function useAnalyze() {
   }, [fetchHealthAndSamples])
 
   const executeSanitize = useCallback(
-    async ({ targetText, targetMode, targetInstruction, targetMaskingMode }) => {
+    async ({
+      targetText,
+      targetMode,
+      targetInstruction,
+      targetMaskingMode,
+      targetCustomRules
+    }) => {
       if (!targetText || !targetText.trim()) {
         setSanitizeResult(null)
         return null
@@ -114,7 +133,8 @@ export function useAnalyze() {
           text: targetText,
           mode: targetMode,
           instruction: targetInstruction,
-          masking_mode: targetMaskingMode
+          masking_mode: targetMaskingMode,
+          custom_rules: serializeCustomRules(targetCustomRules)
         })
         setSanitizeResult(res)
         setBackendOffline(false)
@@ -147,26 +167,29 @@ export function useAnalyze() {
         targetText: text,
         targetMode: mode,
         targetInstruction: instruction,
-        targetMaskingMode: maskingMode
+        targetMaskingMode: maskingMode,
+        targetCustomRules: customRules
       })
     }, 400)
     return () => clearTimeout(timer)
-  }, [text, instruction, mode, maskingMode, executeSanitize])
+  }, [text, instruction, mode, maskingMode, customRules, executeSanitize])
 
   const runSanitize = useCallback(() => {
     return executeSanitize({
       targetText: text,
       targetMode: mode,
       targetInstruction: instruction,
-      targetMaskingMode: maskingMode
+      targetMaskingMode: maskingMode,
+      targetCustomRules: customRules
     })
-  }, [executeSanitize, text, mode, instruction, maskingMode])
+  }, [executeSanitize, text, mode, instruction, maskingMode, customRules])
 
   const loadSample = useCallback(
     async (sampleId) => {
       const sample = samples.find((s) => s.id === sampleId)
       if (!sample) return
       skipNextDebounceRef.current = true
+      setLoadedFileName('')
       setText(sample.text)
       setMode(sample.mode)
       setAnalyzeResult(null)
@@ -174,42 +197,101 @@ export function useAnalyze() {
         targetText: sample.text,
         targetMode: sample.mode,
         targetInstruction: instruction,
-        targetMaskingMode: maskingMode
+        targetMaskingMode: maskingMode,
+        targetCustomRules: customRules
       })
     },
-    [samples, instruction, maskingMode, executeSanitize]
+    [samples, instruction, maskingMode, customRules, executeSanitize]
   )
 
   const setModeAndResanitize = useCallback(
     async (newMode) => {
-      skipNextDebounceRef.current = true
+      const hasText = Boolean(text.trim())
+      if (hasText) {
+        skipNextDebounceRef.current = true
+      }
       setMode(newMode)
-      if (text.trim()) {
+      if (hasText) {
         await executeSanitize({
           targetText: text,
           targetMode: newMode,
           targetInstruction: instruction,
-          targetMaskingMode: maskingMode
+          targetMaskingMode: maskingMode,
+          targetCustomRules: customRules
         })
       }
     },
-    [text, instruction, maskingMode, executeSanitize]
+    [text, instruction, maskingMode, customRules, executeSanitize]
   )
 
   const setMaskingModeAndResanitize = useCallback(
     async (newMaskingMode) => {
-      skipNextDebounceRef.current = true
+      const hasText = Boolean(text.trim())
+      if (hasText) {
+        skipNextDebounceRef.current = true
+      }
       setMaskingMode(newMaskingMode)
-      if (text.trim()) {
+      if (hasText) {
         await executeSanitize({
           targetText: text,
           targetMode: mode,
           targetInstruction: instruction,
-          targetMaskingMode: newMaskingMode
+          targetMaskingMode: newMaskingMode,
+          targetCustomRules: customRules
         })
       }
     },
-    [text, mode, instruction, executeSanitize]
+    [text, mode, instruction, customRules, executeSanitize]
+  )
+
+  const addCustomRule = useCallback(
+    async (rule) => {
+      const normalized = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: String(rule?.name || '').trim().toUpperCase(),
+        pattern: String(rule?.pattern || ''),
+        category: rule?.category || 'secret',
+        weight: Number(rule?.weight ?? 25)
+      }
+      const nextRules = [...customRules, normalized]
+      const hasText = Boolean(text.trim())
+      if (hasText) {
+        skipNextDebounceRef.current = true
+      }
+      setCustomRules(nextRules)
+      if (hasText) {
+        await executeSanitize({
+          targetText: text,
+          targetMode: mode,
+          targetInstruction: instruction,
+          targetMaskingMode: maskingMode,
+          targetCustomRules: nextRules
+        })
+      }
+      return normalized
+    },
+    [customRules, text, mode, instruction, maskingMode, executeSanitize]
+  )
+
+  const removeCustomRule = useCallback(
+    async (id) => {
+      const nextRules = customRules.filter((r) => r.id !== id)
+      const hasText = Boolean(text.trim())
+      if (hasText) {
+        skipNextDebounceRef.current = true
+      }
+      setCustomRules(nextRules)
+      if (hasText) {
+        await executeSanitize({
+          targetText: text,
+          targetMode: mode,
+          targetInstruction: instruction,
+          targetMaskingMode: maskingMode,
+          targetCustomRules: nextRules
+        })
+      }
+    },
+    [customRules, text, mode, instruction, maskingMode, executeSanitize]
   )
 
   const refreshAudit = useCallback(async () => {
@@ -242,7 +324,8 @@ export function useAnalyze() {
         task,
         instruction,
         session_id: sessionId,
-        masking_mode: maskingMode
+        masking_mode: maskingMode,
+        custom_rules: serializeCustomRules(customRules)
       })
       setBackendOffline(false)
       setSanitizeResult({
@@ -259,6 +342,18 @@ export function useAnalyze() {
         shadow_twin_stats: res.shadow_twin_stats
       })
       setAnalyzeResult(res)
+      if (Array.isArray(res.entities) && res.entities.length > 0) {
+        setSessionEntities((prev) => {
+          const merged = new Map(prev.map((item) => [item.placeholder, item]))
+          for (const ent of res.entities) {
+            merged.set(ent.placeholder, {
+              placeholder: ent.placeholder,
+              entity_type: ent.entity_type
+            })
+          }
+          return Array.from(merged.values())
+        })
+      }
       await Promise.all([refreshVaultStats(), refreshAudit(), apiGetHealth().then(setHealth).catch(() => {})])
       addToast('Response restored locally · 0 real bytes leaked', 'success')
     } catch (err) {
@@ -270,12 +365,42 @@ export function useAnalyze() {
     } finally {
       setLoading(false)
     }
-  }, [text, mode, task, instruction, sessionId, maskingMode, refreshVaultStats, refreshAudit, addToast])
+  }, [text, mode, task, instruction, sessionId, maskingMode, customRules, refreshVaultStats, refreshAudit, addToast])
+
+  const rehydrateExternal = useCallback(
+    async (externalText) => {
+      if (!externalText || !externalText.trim()) return null
+      try {
+        const res = await apiRehydrateText({
+          text: externalText,
+          session_id: sessionId
+        })
+        setBackendOffline(false)
+        const replaced = res?.rehydration?.replaced ?? 0
+        addToast(
+          `Restored ${replaced} values locally`,
+          replaced > 0 ? 'success' : 'warn'
+        )
+        return {
+          restored_text: res.restored_text,
+          rehydration: res.rehydration
+        }
+      } catch (err) {
+        if (err?.code === 'NETWORK_ERROR') {
+          setBackendOffline(true)
+        }
+        addToast(err?.message || 'Re-hydration failed', 'error')
+        return null
+      }
+    },
+    [sessionId, addToast]
+  )
 
   const purge = useCallback(async () => {
     try {
       const res = await apiPurgeVault(sessionId)
       setVaultStats({ entries: 0, age_seconds: 0, ttl_remaining: 0 })
+      setSessionEntities([])
       await Promise.all([refreshAudit(), apiGetHealth().then(setHealth).catch(() => {})])
       addToast(`Vault purged · ${res.purged} placeholders destroyed`, 'warn')
     } catch (err) {
@@ -287,6 +412,7 @@ export function useAnalyze() {
     skipNextDebounceRef.current = true
     setText('')
     setInstruction('')
+    setLoadedFileName('')
     setSanitizeResult(null)
     setAnalyzeResult(null)
     setError(null)
@@ -321,6 +447,13 @@ export function useAnalyze() {
     vaultStats,
     auditRows,
     auditTotal,
+    customRules,
+    addCustomRule,
+    removeCustomRule,
+    loadedFileName,
+    setLoadedFileName,
+    sessionEntities,
+    rehydrateExternal,
     loadSample,
     runSanitize,
     runAnalyze,
