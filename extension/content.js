@@ -1,6 +1,9 @@
 (() => {
   if (document.getElementById('pv-ext-bar')) return
 
+  const CANDIDATE_RE =
+    /(\[\[|SHADOW|shadow-|mock-db|555-019-|999-00-|4111-1111-1111-|10\.255\.)/i
+
   function findPromptInput() {
     const selectors = [
       '#prompt-textarea',
@@ -47,15 +50,38 @@
     const selectors = [
       '[data-message-author-role="assistant"] .markdown',
       '[data-message-author-role="assistant"]',
+      'article[data-testid^="conversation-turn-"]',
       '.font-claude-response',
+      '.standard-markdown',
       'model-response .markdown',
-      'message-content'
+      'message-content',
+      '.model-response-text'
     ]
     for (const sel of selectors) {
       const nodes = Array.from(document.querySelectorAll(sel))
       if (nodes.length > 0) return nodes
     }
-    return []
+    const fallback = document.querySelector('main') || document.body
+    return fallback ? [fallback] : []
+  }
+
+  function isEditableOrExtension(node) {
+    let cur = node.nodeType === Node.TEXT_NODE ? node.parentElement : node
+    while (cur) {
+      if (
+        cur.id === 'pv-ext-bar' ||
+        cur.id === 'pv-ext-toast' ||
+        cur.tagName === 'TEXTAREA' ||
+        cur.tagName === 'INPUT' ||
+        cur.tagName === 'SCRIPT' ||
+        cur.tagName === 'STYLE' ||
+        cur.isContentEditable
+      ) {
+        return true
+      }
+      cur = cur.parentElement
+    }
+    return false
   }
 
   function showToast(text, isError = false) {
@@ -114,7 +140,7 @@
   restoreBtn.addEventListener('click', async () => {
     const blocks = collectAssistantBlocks()
     if (blocks.length === 0) {
-      showToast('No assistant replies found on page', true)
+      showToast('No replies found on page', true)
       return
     }
     restoreBtn.disabled = true
@@ -129,7 +155,11 @@
           const textNodes = []
           let node = walker.nextNode()
           while (node) {
-            if (node.nodeValue && node.nodeValue.trim()) {
+            if (
+              node.nodeValue &&
+              CANDIDATE_RE.test(node.nodeValue) &&
+              !isEditableOrExtension(node)
+            ) {
               textNodes.push(node)
             }
             node = walker.nextNode()
@@ -141,6 +171,22 @@
             })
             if (resp?.ok && resp.data.rehydration?.replaced > 0) {
               tNode.nodeValue = resp.data.restored_text
+              totalReplaced += resp.data.rehydration.replaced
+            }
+          }
+
+          // Fallback for syntax-highlighted code blocks where tokens span multiple elements
+          const codeEls = block.querySelectorAll('code, pre')
+          for (const codeEl of codeEls) {
+            if (isEditableOrExtension(codeEl)) continue
+            const rawCode = codeEl.textContent || ''
+            if (!CANDIDATE_RE.test(rawCode)) continue
+            const resp = await chrome.runtime.sendMessage({
+              type: 'REHYDRATE',
+              text: rawCode
+            })
+            if (resp?.ok && resp.data.rehydration?.replaced > 0) {
+              codeEl.textContent = resp.data.restored_text
               totalReplaced += resp.data.rehydration.replaced
             }
           }
