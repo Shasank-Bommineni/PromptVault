@@ -17,3 +17,6 @@ Thumbs.db
 .vscode/
 # Artifacts
 *.log
+# Superpowers SDD scratch & worktrees
+.superpowers/
+.worktrees/
