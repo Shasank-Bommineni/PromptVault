@@ -73,6 +73,10 @@ export default function App() {
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
+  const uniqueSecretsCount = new Set(
+    (sanitizeResult?.entities || []).map((e) => e.placeholder).filter(Boolean)
+  ).size
+
   return (
     <div className="min-h-screen flex flex-col bg-ground text-ink">
       <Header
@@ -82,6 +86,7 @@ export default function App() {
         onMaskingModeChange={setMaskingModeAndResanitize}
         health={health}
         risk={sanitizeResult?.risk}
+        secretCount={uniqueSecretsCount}
         loading={loading}
         selfTestLoading={selfTestLoading}
         onVerifyFirewall={handleOpenSecurityProof}
