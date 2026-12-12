@@ -186,7 +186,7 @@ export function bytes(n) {
 
 const ENTITY_TYPE_LABELS = {
   PRIVATE_KEY: 'Private key',
-  AWS_SECRET_ACCESS_KEY: 'AWS secret key',
+  AWS_SECRET_ACCESS_KEY: 'AWS secret access key',
   AWS_ACCESS_KEY_ID: 'AWS access key',
   DB_URI_POSTGRES: 'Postgres URI',
   DB_URI_MONGO: 'MongoDB URI',
@@ -226,4 +226,12 @@ export function formatEntityLabel(entityType) {
     : entityType
   const words = raw.toLowerCase().replace(/_/g, ' ').trim()
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Protected entity'
+}
+
+export function maskSecretPreview(value) {
+  if (!value) return '••••'
+  const str = String(value)
+  if (str.length <= 4) return '•'.repeat(str.length)
+  if (str.length <= 9) return `${str.slice(0, 2)}…${str.slice(-2)}`
+  return `${str.slice(0, 4)}…${str.slice(-5)}`
 }

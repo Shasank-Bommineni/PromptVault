@@ -11,10 +11,13 @@
   --text-faint: #9c9ea6;
   --amber: #f0b547;
   --amber-bg: rgba(240, 181, 71, 0.14);
+  --amber-bg-active: rgba(240, 181, 71, 0.32);
   --green: #4fbf8b;
   --green-bg: rgba(79, 191, 139, 0.14);
+  --green-bg-active: rgba(79, 191, 139, 0.32);
   --red: #e5534b;
   --red-bg: rgba(229, 83, 75, 0.14);
+  --red-bg-active: rgba(229, 83, 75, 0.32);
 }
 
 @layer base {
@@ -49,6 +52,24 @@
 .pv-editor-wrap:has(textarea:focus-visible) {
   outline: 2px solid var(--amber);
   outline-offset: 2px;
+}
+
+mark[data-entity-variant='red'][data-active='true'] {
+  background-color: var(--red-bg-active);
+  outline: 1px solid var(--red);
+  outline-offset: -1px;
+}
+
+mark[data-entity-variant='amber'][data-active='true'] {
+  background-color: var(--amber-bg-active);
+  outline: 1px solid var(--amber);
+  outline-offset: -1px;
+}
+
+mark[data-entity-variant='green'][data-active='true'] {
+  background-color: var(--green-bg-active);
+  outline: 1px solid var(--green);
+  outline-offset: -1px;
 }
 
 ::-webkit-scrollbar {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { AlertOctagon, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import AuditLog from './components/AuditLog.jsx'
+import { EntityLinkProvider } from './components/EntityLinkContext.jsx'
 import Header from './components/Header.jsx'
 import RawInputPanel from './components/RawInputPanel.jsx'
 import ResponsePanel from './components/ResponsePanel.jsx'
@@ -94,6 +95,11 @@ export default function App() {
     (sanitizeResult?.entities || []).map((e) => e.placeholder).filter(Boolean)
   ).size
 
+  const composedLocal = instruction?.trim()
+    ? `${instruction.trim()}\n\n${text}`
+    : text
+  const linkEntities = sanitizeResult?.entities || analyzeResult?.entities || []
+
   return (
     <div className="min-h-screen flex flex-col bg-ground text-ink">
       <Header
@@ -129,55 +135,57 @@ export default function App() {
       )}
 
       <main className="flex-1 mx-auto w-full max-w-[1800px] px-5 py-5">
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] gap-y-2 xl:gap-x-3">
-          <RawInputPanel
-            text={text}
-            onTextChange={setText}
-            task={task}
-            onTaskChange={setTask}
-            instruction={instruction}
-            onInstructionChange={setInstruction}
-            detectedEntities={sanitizeResult?.entities}
-            sanitizeSnapshot={sanitizeSnapshot}
-            samples={samples}
-            onLoadSample={loadSample}
-            onSanitizeOnly={runSanitize}
-            onAnalyze={runAnalyze}
-            onClear={clearInput}
-            onNotify={addToast}
-            loading={loading}
-            sanitizing={sanitizing}
-            customRules={customRules}
-            onAddCustomRule={addCustomRule}
-            onRemoveCustomRule={removeCustomRule}
-            loadedFileName={loadedFileName}
-            onLoadedFileNameChange={setLoadedFileName}
-          />
+        <EntityLinkProvider entities={linkEntities} composedLocal={composedLocal}>
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] gap-y-2 xl:gap-x-3">
+            <RawInputPanel
+              text={text}
+              onTextChange={setText}
+              task={task}
+              onTaskChange={setTask}
+              instruction={instruction}
+              onInstructionChange={setInstruction}
+              detectedEntities={sanitizeResult?.entities}
+              sanitizeSnapshot={sanitizeSnapshot}
+              samples={samples}
+              onLoadSample={loadSample}
+              onSanitizeOnly={runSanitize}
+              onAnalyze={runAnalyze}
+              onClear={clearInput}
+              onNotify={addToast}
+              loading={loading}
+              sanitizing={sanitizing}
+              customRules={customRules}
+              onAddCustomRule={addCustomRule}
+              onRemoveCustomRule={removeCustomRule}
+              loadedFileName={loadedFileName}
+              onLoadedFileNameChange={setLoadedFileName}
+            />
 
-          <PanelConnector label="mask →" direction="right" />
+            <PanelConnector label="mask →" direction="right" />
 
-          <SanitizedPanel
-            sanitizeResult={sanitizeResult}
-            activeTab={sanitizedTab}
-            onTabChange={setSanitizedTab}
-            onNotify={addToast}
-            loadedFileName={loadedFileName}
-          />
+            <SanitizedPanel
+              sanitizeResult={sanitizeResult}
+              activeTab={sanitizedTab}
+              onTabChange={setSanitizedTab}
+              onNotify={addToast}
+              loadedFileName={loadedFileName}
+            />
 
-          <PanelConnector label="← restore" direction="left" />
+            <PanelConnector label="← restore" direction="left" />
 
-          <ResponsePanel
-            analyzeResult={analyzeResult}
-            rawText={text}
-            instruction={instruction}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            onNotify={addToast}
-            onRehydrateExternal={rehydrateExternal}
-            sessionEntities={sessionEntities}
-            vaultEntries={vaultStats?.entries ?? 0}
-          />
-        </div>
+            <ResponsePanel
+              analyzeResult={analyzeResult}
+              rawText={text}
+              instruction={instruction}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+              onNotify={addToast}
+              onRehydrateExternal={rehydrateExternal}
+              sessionEntities={sessionEntities}
+              vaultEntries={vaultStats?.entries ?? 0}
+            />
+          </div>
+        </EntityLinkProvider>
 
         <StatStrip
           sanitizeResult={sanitizeResult}

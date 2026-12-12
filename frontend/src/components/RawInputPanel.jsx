@@ -13,6 +13,7 @@ import {
   X
 } from 'lucide-react'
 import Panel from './Panel.jsx'
+import { useEntityLink } from './EntityLinkContext.jsx'
 import { countLines } from '../lib/format.js'
 
 const MAX_CHARS = 50000
@@ -60,7 +61,12 @@ function getInputSecretSpans(text, instruction, detectedEntities, sanitizeSnapsh
     const start = ent.start - prefixLen
     const end = ent.end - prefixLen
     if (start >= 0 && end <= maxEnd && start < end) {
-      spans.push({ start, end })
+      spans.push({
+        start,
+        end,
+        entityId: ent.placeholder,
+        entityType: ent.entity_type
+      })
     }
   }
 
@@ -85,7 +91,9 @@ function buildHighlightSegments(text, spans) {
       highlighted: true,
       value: text.slice(span.start, span.end),
       start: span.start,
-      end: span.end
+      end: span.end,
+      entityId: span.entityId,
+      entityType: span.entityType
     })
     cursor = span.end
   }
@@ -181,6 +189,15 @@ export default function RawInputPanel({
   const [rulePattern, setRulePattern] = useState('')
   const [ruleCategory, setRuleCategory] = useState('secret')
   const [ruleValidation, setRuleValidation] = useState(null)
+  const [hoveredInputId, setHoveredInputId] = useState(null)
+
+  const {
+    isEntityActive,
+    onEntityHover,
+    onEntityMove,
+    onEntityLeave,
+    onEntityClick
+  } = useEntityLink()
 
   const charCount = text.length
   const lineCount = countLines(text)
@@ -199,13 +216,94 @@ export default function RawInputPanel({
 
   const syncScroll = useCallback(() => {
     if (!textareaRef.current || !backdropRef.current) return
-    backdropRef.current.scrollTop = textareaRef.current.scrollTop
-    backdropRef.current.scrollLeft = textareaRef.current.scrollLeft
+    if (Math.abs(backdropRef.current.scrollTop - textareaRef.current.scrollTop) >= 1) {
+      backdropRef.current.scrollTop = textareaRef.current.scrollTop
+    }
+    if (Math.abs(backdropRef.current.scrollLeft - textareaRef.current.scrollLeft) >= 1) {
+      backdropRef.current.scrollLeft = textareaRef.current.scrollLeft
+    }
+  }, [])
+
+  const syncScrollFromBackdrop = useCallback(() => {
+    if (!textareaRef.current || !backdropRef.current) return
+    if (Math.abs(textareaRef.current.scrollTop - backdropRef.current.scrollTop) >= 1) {
+      textareaRef.current.scrollTop = backdropRef.current.scrollTop
+    }
+    if (Math.abs(textareaRef.current.scrollLeft - backdropRef.current.scrollLeft) >= 1) {
+      textareaRef.current.scrollLeft = backdropRef.current.scrollLeft
+    }
   }, [])
 
   useLayoutEffect(() => {
     syncScroll()
   }, [text, highlightSegments, syncScroll])
+
+  const findInputEntityAtPoint = useCallback((clientX, clientY) => {
+    const backdrop = backdropRef.current
+    if (!backdrop) return null
+    const bounds = backdrop.getBoundingClientRect()
+    if (
+      clientX < bounds.left ||
+      clientX > bounds.right ||
+      clientY < bounds.top ||
+      clientY > bounds.bottom
+    ) {
+      return null
+    }
+    const marks = backdrop.querySelectorAll('mark[data-entity-id]')
+    for (const mark of marks) {
+      const rects = mark.getClientRects()
+      for (const rect of rects) {
+        if (
+          clientX >= rect.left &&
+          clientX <= rect.right &&
+          clientY >= rect.top &&
+          clientY <= rect.bottom
+        ) {
+          return mark.getAttribute('data-entity-id')
+        }
+      }
+    }
+    return null
+  }, [])
+
+  const handleTextareaMouseMove = useCallback(
+    (e) => {
+      if (e.buttons === 1) return
+      const foundId = findInputEntityAtPoint(e.clientX, e.clientY)
+      if (foundId) {
+        if (hoveredInputId !== foundId) {
+          setHoveredInputId(foundId)
+          onEntityHover(foundId, e.clientX, e.clientY)
+        } else {
+          onEntityMove(foundId, e.clientX, e.clientY)
+        }
+      } else if (hoveredInputId) {
+        onEntityLeave(hoveredInputId)
+        setHoveredInputId(null)
+      }
+    },
+    [findInputEntityAtPoint, hoveredInputId, onEntityHover, onEntityMove, onEntityLeave]
+  )
+
+  const handleTextareaMouseLeave = useCallback(() => {
+    if (hoveredInputId) {
+      onEntityLeave(hoveredInputId)
+      setHoveredInputId(null)
+    }
+  }, [hoveredInputId, onEntityLeave])
+
+  const handleTextareaClick = useCallback(
+    (e) => {
+      const el = textareaRef.current
+      if (el && el.selectionStart !== el.selectionEnd) return
+      const foundId = findInputEntityAtPoint(e.clientX, e.clientY)
+      if (foundId) {
+        onEntityClick(foundId, 'panel-raw-input')
+      }
+    },
+    [findInputEntityAtPoint, onEntityClick]
+  )
 
   const readSelectedFile = (file) => {
     if (!file) return
@@ -517,6 +615,7 @@ export default function RawInputPanel({
         >
           <div
             ref={backdropRef}
+            onScroll={syncScrollFromBackdrop}
             aria-hidden="true"
             className="input-highlight-backdrop pointer-events-none select-none absolute inset-0 overflow-auto whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed p-3 text-transparent bg-transparent"
           >
@@ -524,6 +623,10 @@ export default function RawInputPanel({
               seg.highlighted ? (
                 <mark
                   key={`${seg.start}-${seg.end}-${idx}`}
+                  data-entity-id={seg.entityId}
+                  data-type={seg.entityType || 'ENTITY'}
+                  data-entity-variant="red"
+                  data-active={isEntityActive(seg.entityId) ? 'true' : undefined}
                   className="bg-[var(--red-bg)] text-transparent border-b border-[var(--red)] rounded-[3px] p-0 m-0"
                   style={{
                     boxDecorationBreak: 'clone',
@@ -545,11 +648,15 @@ export default function RawInputPanel({
             value={text}
             onChange={handleEditorChange}
             onScroll={syncScroll}
+            onMouseMove={handleTextareaMouseMove}
+            onMouseLeave={handleTextareaMouseLeave}
+            onClick={handleTextareaClick}
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
             autoComplete="off"
             placeholder="Paste or drop code, .env, DB URIs, keys, or PII..."
+            style={{ cursor: hoveredInputId ? 'pointer' : 'text' }}
             className="relative z-10 w-full flex-1 block whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed bg-transparent border-0 p-3 text-ink placeholder:text-dim resize-y focus:outline-none overflow-auto"
           />
         </div>

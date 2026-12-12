@@ -1,5 +1,6 @@
 import React from 'react'
 import { formatEntityLabel } from '../lib/highlight.js'
+import { useEntityLink } from './EntityLinkContext.jsx'
 
 export default function PlaceholderChip({
   value,
@@ -7,17 +8,49 @@ export default function PlaceholderChip({
   entityType,
   variant = 'tag'
 }) {
+  const {
+    isEntityActive,
+    onEntityHover,
+    onEntityMove,
+    onEntityLeave,
+    onEntityClick
+  } = useEntityLink()
+
   const label = formatEntityLabel(entityType)
   const resolvedId = entityId ?? value
   const resolvedType = entityType || 'ENTITY'
+  const active = isEntityActive(resolvedId)
+
+  const handleMouseEnter = (e) => {
+    onEntityHover(resolvedId, e.clientX, e.clientY)
+  }
+
+  const handleMouseMove = (e) => {
+    onEntityMove(resolvedId, e.clientX, e.clientY)
+  }
+
+  const handleMouseLeave = () => {
+    onEntityLeave(resolvedId)
+  }
+
+  const handleClick = (e) => {
+    const panelId = e.currentTarget.closest('section[id]')?.id || ''
+    onEntityClick(resolvedId, panelId)
+  }
 
   if (variant === 'restored') {
     return (
       <mark
         data-entity-id={resolvedId}
         data-type={resolvedType}
+        data-entity-variant="green"
+        data-active={active ? 'true' : undefined}
         title={`${label} · restored locally`}
-        className="inline bg-[var(--green-bg)] text-[var(--green)] px-[2px] py-0 rounded-[3px] border-0 outline-none font-mono leading-[inherit]"
+        onMouseEnter={handleMouseEnter}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        onClick={handleClick}
+        className="inline bg-[var(--green-bg)] text-[var(--green)] px-[2px] py-0 rounded-[3px] border-0 outline-none font-mono leading-[inherit] cursor-pointer transition-colors duration-100"
         style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}
       >
         {value}
@@ -34,8 +67,14 @@ export default function PlaceholderChip({
     <mark
       data-entity-id={resolvedId}
       data-type={resolvedType}
+      data-entity-variant="amber"
+      data-active={active ? 'true' : undefined}
       title={tooltip}
-      className="inline bg-[var(--amber-bg)] text-[var(--amber)] px-[2px] py-0 rounded-[3px] border-0 outline-none font-mono leading-[inherit]"
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      onClick={handleClick}
+      className="inline bg-[var(--amber-bg)] text-[var(--amber)] px-[2px] py-0 rounded-[3px] border-0 outline-none font-mono leading-[inherit] cursor-pointer transition-colors duration-100"
       style={{ boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}
     >
       {value}
