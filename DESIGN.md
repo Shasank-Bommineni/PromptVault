@@ -145,7 +145,7 @@ Restrained `6px` (`rounded-md`) corners for buttons, inputs, tabs, and chips; `8
 ### Do:
 - **Do** keep all controls flat, quiet, and readable at `12px` or larger.
 - **Do** reserve `#F2C14E` exclusively for primary submission, focus, and redacted entity tokens.
-- **Do** verify zero findings with `impeccable detect` after UI changes.
+- **Do** verify zero UI regressions with `npm test` and `npm run build`.
 
 ### Don't:
 - **Don't** add radial/linear purple gradients, box-shadow halos, or `animate-pulse` status dots.
