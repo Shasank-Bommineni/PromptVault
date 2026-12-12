@@ -29,7 +29,6 @@ export default function StatStrip({
   stats,
   vaultStats,
   auditTotal = 0,
-  presentationMode = false,
   onViewOutboundJson,
   onExportCertificate,
   onOpenAudit,
@@ -73,11 +72,7 @@ export default function StatStrip({
       aria-label="Session telemetry"
       className="h-[72px] shrink-0 border-t border-[var(--border)] bg-surface/40 px-4"
     >
-      <div
-        className={`mx-auto h-full flex items-center justify-between gap-4 ${
-          presentationMode ? 'max-w-none w-full' : 'max-w-[1920px]'
-        }`}
-      >
+      <div className="mx-auto h-full max-w-[1920px] flex items-center justify-between gap-4">
         <div
           aria-live="polite"
           aria-atomic="false"
@@ -114,61 +109,57 @@ export default function StatStrip({
               <span>Export report</span>
             </button>
 
-            {!presentationMode && (
-              <>
-                <button
-                  type="button"
-                  onClick={onOpenAudit}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border)] bg-[var(--panel-raised)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border-strong)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            <button
+              type="button"
+              onClick={onOpenAudit}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border)] bg-[var(--panel-raised)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border-strong)] transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            >
+              <ScrollText className="w-3.5 h-3.5" />
+              <span>{`Audit log (${auditTotal})`}</span>
+            </button>
+
+            <div ref={purgeContainerRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={confirmingPurge}
+                aria-haspopup="dialog"
+                onClick={() => setConfirmingPurge((prev) => !prev)}
+                className="px-2.5 py-1 rounded-[6px] border border-coral/40 text-coral hover:bg-coralTint text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
+              >
+                Purge
+              </button>
+
+              {confirmingPurge && (
+                <div
+                  role="alertdialog"
+                  aria-label="Confirm vault purge"
+                  className="absolute right-0 bottom-full mb-2 z-50 w-64 rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-3 shadow-[0_1px_0_rgba(0,0,0,0.4)]"
                 >
-                  <ScrollText className="w-3.5 h-3.5" />
-                  <span>{`Audit log (${auditTotal})`}</span>
-                </button>
-
-                <div ref={purgeContainerRef} className="relative">
-                  <button
-                    type="button"
-                    aria-expanded={confirmingPurge}
-                    aria-haspopup="dialog"
-                    onClick={() => setConfirmingPurge((prev) => !prev)}
-                    className="px-2.5 py-1 rounded-[6px] border border-coral/40 text-coral hover:bg-coralTint text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap"
-                  >
-                    Purge
-                  </button>
-
-                  {confirmingPurge && (
-                    <div
-                      role="alertdialog"
-                      aria-label="Confirm vault purge"
-                      className="absolute right-0 bottom-full mb-2 z-50 w-64 rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-3 shadow-[0_1px_0_rgba(0,0,0,0.4)]"
+                  <p className="text-xs font-medium text-[var(--text)] mb-2.5">
+                    Wipe vault and clear all panels?
+                  </p>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingPurge(false)}
+                      className="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
                     >
-                      <p className="text-xs font-medium text-[var(--text)] mb-2.5">
-                        Wipe vault and clear all panels?
-                      </p>
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setConfirmingPurge(false)}
-                          className="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setConfirmingPurge(false)
-                            onPurge?.()
-                          }}
-                          className="px-2.5 py-1 rounded-md bg-[var(--red)] text-[#0D0E10] text-xs font-semibold hover:opacity-90 transition-opacity duration-150 cursor-pointer"
-                        >
-                          Purge
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmingPurge(false)
+                        onPurge?.()
+                      }}
+                      className="px-2.5 py-1 rounded-md bg-[var(--red)] text-[#0D0E10] text-xs font-semibold hover:opacity-90 transition-opacity duration-150 cursor-pointer"
+                    >
+                      Purge
+                    </button>
+                  </div>
                 </div>
-              </>
-            )}
+              )}
+            </div>
           </div>
 
           {complianceFrameworks.length > 0 && (

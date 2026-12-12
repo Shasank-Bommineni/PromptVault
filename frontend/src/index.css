@@ -23,10 +23,6 @@
   --code-size: 13px;
 }
 
-html[data-presentation='true'] {
-  --code-size: 15px;
-}
-
 @layer base {
   html,
   body,

@@ -83,7 +83,6 @@ export default function App() {
   const [securityModalOpen, setSecurityModalOpen] = useState(false)
   const [outboundDrawerOpen, setOutboundDrawerOpen] = useState(false)
   const [auditModalOpen, setAuditModalOpen] = useState(false)
-  const [presentationMode, setPresentationMode] = useState(false)
   const [renderedStats, setRenderedStats] = useState(null)
 
   useEffect(() => {
@@ -93,47 +92,12 @@ export default function App() {
   }, [analyzeResult])
 
   useEffect(() => {
-    const root = document.documentElement
-    if (presentationMode) {
-      root.style.fontSize = '125%'
-      root.setAttribute('data-presentation', 'true')
-    } else {
-      root.style.fontSize = ''
-      root.removeAttribute('data-presentation')
-    }
-    return () => {
-      root.style.fontSize = ''
-      root.removeAttribute('data-presentation')
-    }
-  }, [presentationMode])
-
-  useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         if (text.trim().length > 0 && !loading) {
           e.preventDefault()
           runAnalyze()
         }
-        return
-      }
-      if (
-        e.shiftKey &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        (e.key === 'P' || e.key === 'p')
-      ) {
-        const tag = e.target?.tagName?.toLowerCase()
-        if (
-          tag === 'input' ||
-          tag === 'textarea' ||
-          tag === 'select' ||
-          e.target?.isContentEditable
-        ) {
-          return
-        }
-        e.preventDefault()
-        setPresentationMode((prev) => !prev)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -171,17 +135,11 @@ export default function App() {
         loading={loading}
         selfTestLoading={selfTestLoading}
         onVerifyFirewall={handleOpenSecurityProof}
-        presentationMode={presentationMode}
-        onTogglePresentation={() => setPresentationMode((prev) => !prev)}
       />
 
       {backendOffline && (
         <div className="fixed top-12 inset-x-0 z-40 bg-coralTint border-b border-coral/40 px-5 py-2">
-          <div
-            className={`mx-auto flex flex-wrap items-center justify-between gap-2 text-xs ${
-              presentationMode ? 'max-w-none w-full' : 'max-w-[1920px]'
-            }`}
-          >
+          <div className="mx-auto max-w-[1920px] flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 text-coral font-medium">
               <AlertOctagon className="w-4 h-4 shrink-0" />
               <span>Backend offline: run start-backend.ps1</span>
@@ -198,11 +156,7 @@ export default function App() {
         </div>
       )}
 
-      <main
-        className={`min-h-0 overflow-hidden mx-auto w-full px-4 py-3 ${
-          presentationMode ? 'max-w-none' : 'max-w-[1920px]'
-        }`}
-      >
+      <main className="min-h-0 overflow-hidden mx-auto w-full max-w-[1920px] px-4 py-3">
         <EntityLinkProvider
           entities={linkEntities}
           composedLocal={composedLocal}
@@ -278,23 +232,20 @@ export default function App() {
         stats={stats}
         vaultStats={vaultStats}
         auditTotal={auditTotal}
-        presentationMode={presentationMode}
         onViewOutboundJson={handleViewOutboundJson}
         onExportCertificate={downloadComplianceReport}
         onOpenAudit={() => setAuditModalOpen(true)}
         onPurge={purge}
       />
 
-      {!presentationMode && (
-        <AuditLog
-          open={auditModalOpen}
-          onClose={() => setAuditModalOpen(false)}
-          rows={auditRows}
-          total={auditTotal}
-          onRefresh={refreshAudit}
-          onExportAudit={downloadComplianceReport}
-        />
-      )}
+      <AuditLog
+        open={auditModalOpen}
+        onClose={() => setAuditModalOpen(false)}
+        rows={auditRows}
+        total={auditTotal}
+        onRefresh={refreshAudit}
+        onExportAudit={downloadComplianceReport}
+      />
 
       <SecurityProofModal
         open={securityModalOpen}
