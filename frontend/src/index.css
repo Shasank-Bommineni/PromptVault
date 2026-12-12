@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #05070c;
+    background-image: radial-gradient(
+      1200px 600px at 20% -10%,
+      rgba(16, 185, 129, 0.08),
+      transparent 70%
+    );
+    background-attachment: fixed;
+    color: #e7eef9;
+    font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #05070c;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1b2434;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2a3548;
+}
