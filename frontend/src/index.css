@@ -27,7 +27,10 @@ html[data-presentation='true'] {
 
 @layer base {
   html,
-  body {
+  body,
+  #root {
+    height: 100dvh;
+    overflow: hidden;
     background-color: #1e1e21;
     color: #f3f2f5;
     font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;

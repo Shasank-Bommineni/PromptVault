@@ -1,149 +1,91 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Download, RefreshCw } from 'lucide-react'
+import React, { useEffect } from 'react'
+import { Download, RefreshCw, X } from 'lucide-react'
 import { formatTime } from '../lib/format.js'
 
 export default function AuditLog({
+  open,
+  onClose,
   rows,
   total,
   onRefresh,
-  onExportAudit,
-  onPurge
+  onExportAudit
 }) {
-  const [open, setOpen] = useState(false)
-  const [confirming, setConfirming] = useState(false)
-  const purgeContainerRef = useRef(null)
-
   useEffect(() => {
-    if (!confirming) return undefined
+    if (!open) return undefined
+    onRefresh?.()
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setConfirming(false)
-      }
-    }
-    const handlePointerDown = (e) => {
-      if (
-        purgeContainerRef.current &&
-        !purgeContainerRef.current.contains(e.target)
-      ) {
-        setConfirming(false)
+        onClose?.()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
-    document.addEventListener('mousedown', handlePointerDown)
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      document.removeEventListener('mousedown', handlePointerDown)
-    }
-  }, [confirming])
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [open, onClose, onRefresh])
 
-  const handleToggle = () => {
-    const next = !open
-    setOpen(next)
-    if (next) {
-      onRefresh?.()
-    }
-  }
+  if (!open) return null
 
   return (
-    <section className="mt-4 bg-surface border border-line rounded-lg">
-      <div
-        className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-raised/50 ${
-          open ? 'rounded-t-lg' : 'rounded-lg'
-        }`}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose?.()
+        }
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Audit log"
+        className="w-full max-w-4xl max-h-[80vh] flex flex-col bg-[var(--panel-raised)] border border-[var(--border-strong)] rounded-lg shadow-[0_1px_0_rgba(0,0,0,0.4)] overflow-hidden"
       >
-        <button
-          type="button"
-          onClick={handleToggle}
-          className="flex items-center gap-2 text-left cursor-pointer rounded"
-          aria-expanded={open}
-        >
-          {open ? (
-            <ChevronDown className="w-4 h-4 text-muted" />
-          ) : (
-            <ChevronRight className="w-4 h-4 text-muted" />
-          )}
-          <span className="text-xs font-semibold text-ink">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border)]">
+          <h2 className="text-sm font-semibold text-[var(--text)]">
             {`Audit log (${total})`}
-          </span>
-        </button>
+          </h2>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onRefresh}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onExportAudit?.('json')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export JSON</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onExportAudit?.('markdown')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-well border border-line hover:bg-raised text-xs text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export MD</span>
-          </button>
-
-          <div ref={purgeContainerRef} className="relative">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              aria-expanded={confirming}
-              aria-haspopup="dialog"
-              onClick={() => setConfirming((prev) => !prev)}
-              className="px-2.5 py-1 rounded-md border border-coral/40 text-coral hover:bg-coralTint text-xs font-medium transition-colors duration-150 cursor-pointer"
+              onClick={onRefresh}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-well border border-[var(--border)] hover:border-[var(--border-strong)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
             >
-              Purge
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh</span>
             </button>
 
-            {confirming && (
-              <div
-                role="alertdialog"
-                aria-label="Confirm vault purge"
-                className="absolute right-0 bottom-full mb-2 z-50 w-64 rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-3 shadow-[0_1px_0_rgba(0,0,0,0.4)]"
-              >
-                <p className="text-xs font-medium text-[var(--text)] mb-2.5">
-                  Wipe vault and clear all panels?
-                </p>
-                <div className="flex items-center justify-end gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setConfirming(false)}
-                    className="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirming(false)
-                      onPurge?.()
-                    }}
-                    className="px-2.5 py-1 rounded-md bg-[var(--red)] text-[#0D0E10] text-xs font-semibold hover:opacity-90 transition-opacity duration-150 cursor-pointer"
-                  >
-                    Purge
-                  </button>
-                </div>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => onExportAudit?.('json')}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-well border border-[var(--border)] hover:border-[var(--border-strong)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export JSON</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onExportAudit?.('markdown')}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-well border border-[var(--border)] hover:border-[var(--border-strong)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export MD</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close audit log"
+              className="w-7 h-7 inline-flex items-center justify-center rounded-md bg-transparent hover:bg-well text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         </div>
-      </div>
 
-      {open && (
-        <div className="border-t border-line max-h-[300px] overflow-y-auto overflow-x-hidden bg-well rounded-b-lg">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-well">
           {rows.length === 0 ? (
-            <div className="px-4 py-6 text-center text-xs text-dim font-mono">
+            <div className="px-4 py-10 text-center text-xs text-dim font-mono">
               No audit events recorded.
             </div>
           ) : (
@@ -189,7 +131,7 @@ export default function AuditLog({
             </table>
           )}
         </div>
-      )}
-    </section>
+      </section>
+    </div>
   )
 }

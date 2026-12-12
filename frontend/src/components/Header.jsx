@@ -96,10 +96,10 @@ export default function Header({
     : 'Risk score: --/100'
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface">
+    <header className="h-12 border-b border-line bg-surface shrink-0 z-40">
       <div
-        className={`mx-auto px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 ${
-          presentationMode ? 'max-w-none w-full' : 'max-w-[1800px]'
+        className={`mx-auto h-full px-4 flex items-center justify-between gap-3 ${
+          presentationMode ? 'max-w-none w-full' : 'max-w-[1920px]'
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">

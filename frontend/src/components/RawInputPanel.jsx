@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
-  ChevronDown,
-  ChevronRight,
   ClipboardPaste,
   Eraser,
   FileText,
   Loader2,
   Plus,
   Send,
+  SlidersHorizontal,
   Upload,
   X
 } from 'lucide-react'
@@ -254,6 +253,17 @@ export default function RawInputPanel({
   useLayoutEffect(() => {
     syncScroll()
   }, [text, highlightSegments, sweepKey, syncScroll])
+
+  useEffect(() => {
+    if (!rulesOpen) return undefined
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setRulesOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [rulesOpen])
 
   useEffect(() => {
     if (!analyzeRunSeq || reducedMotion) {
@@ -511,7 +521,7 @@ export default function RawInputPanel({
       }
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <span
               className={`font-mono text-xs tabular-nums ${
                 nearLimit ? 'text-accent font-semibold' : 'text-dim'
@@ -528,6 +538,16 @@ export default function RawInputPanel({
               <Eraser className="w-3.5 h-3.5" />
               <span>Clear</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setRulesOpen(true)}
+              aria-expanded={rulesOpen}
+              aria-haspopup="dialog"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border border-[var(--border)] bg-well hover:border-[var(--border-strong)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              <span>{`Custom rules (${customRules.length})`}</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -535,7 +555,7 @@ export default function RawInputPanel({
               type="button"
               onClick={onSanitizeOnly}
               disabled={!text.trim() || sanitizing || loading}
-              className="px-3 py-1.5 rounded-md border border-plum bg-plumTint text-ink hover:bg-plum/40 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors duration-150 cursor-pointer"
+              className="px-3 py-1.5 rounded-[6px] border border-[var(--border-strong)] bg-well text-[var(--text)] hover:bg-[var(--panel-raised)] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-colors duration-150 cursor-pointer"
             >
               Mask only
             </button>
@@ -546,7 +566,7 @@ export default function RawInputPanel({
               disabled={!canSubmit}
               aria-busy={loading}
               title="Sanitize & ask Gemini (Ctrl/Cmd+Enter)"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-accent text-ground hover:opacity-90 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[6px] bg-[var(--amber)] text-[#0D0E10] hover:opacity-90 font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150 cursor-pointer"
             >
               {loading ? (
                 <>
@@ -712,7 +732,6 @@ export default function RawInputPanel({
 
           <textarea
             ref={textareaRef}
-            rows={17}
             value={text}
             onChange={handleEditorChange}
             onScroll={syncScroll}
@@ -725,7 +744,7 @@ export default function RawInputPanel({
             autoComplete="off"
             placeholder="Paste or drop code, .env, DB URIs, keys, or PII..."
             style={{ cursor: hoveredInputId ? 'pointer' : 'text' }}
-            className="relative z-10 w-full flex-1 block whitespace-pre-wrap break-words font-mono text-[var(--code-size)] leading-relaxed bg-transparent border-0 p-3 text-ink placeholder:text-dim resize-y focus:outline-none overflow-auto"
+            className="relative z-10 w-full flex-1 min-h-0 block whitespace-pre-wrap break-words font-mono text-[var(--code-size)] leading-relaxed bg-transparent border-0 p-3 text-ink placeholder:text-dim resize-none focus:outline-none overflow-auto"
           />
         </div>
 
@@ -739,35 +758,42 @@ export default function RawInputPanel({
         )}
       </div>
 
-      <div className="mt-3 pt-2 border-t border-line">
-        <button
-          type="button"
-          onClick={() => setRulesOpen((prev) => !prev)}
-          aria-expanded={rulesOpen}
-          aria-controls="custom-rules-drawer"
-          className="w-full flex items-center justify-between gap-2 py-1 text-left text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+      {rulesOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setRulesOpen(false)
+            }
+          }}
         >
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-            {rulesOpen ? (
-              <ChevronDown className="w-3.5 h-3.5 text-muted shrink-0" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
-            )}
-            <span>{`Custom rules (${customRules.length})`}</span>
-          </span>
-          {customRules.length > 0 && (
-            <span className="text-xs font-mono text-dim tabular-nums">
-              {`${customRules.length}/${MAX_CUSTOM_RULES}`}
-            </span>
-          )}
-        </button>
-
-        {rulesOpen && (
           <div
             id="custom-rules-drawer"
-            className="pt-2.5 space-y-2.5"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Custom rules"
+            className="w-full max-w-md rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-4 shadow-[0_1px_0_rgba(0,0,0,0.4)] space-y-3"
           >
-            <form onSubmit={handleAddRule} noValidate className="space-y-2">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+              <div className="flex items-baseline gap-2">
+                <h3 className="text-sm font-semibold text-[var(--text)]">
+                  Custom rules
+                </h3>
+                <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
+                  {`${customRules.length}/${MAX_CUSTOM_RULES}`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRulesOpen(false)}
+                aria-label="Close custom rules"
+                className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] bg-transparent hover:bg-well text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddRule} noValidate className="space-y-2.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label
@@ -864,7 +890,7 @@ export default function RawInputPanel({
 
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1 px-3 py-1 rounded-md bg-plum text-ink hover:opacity-90 text-xs font-medium transition-opacity duration-150 cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-1 px-3 py-1 rounded-[6px] bg-[var(--amber)] text-[#0D0E10] hover:opacity-90 text-xs font-semibold transition-opacity duration-150 cursor-pointer shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add</span>
@@ -889,14 +915,14 @@ export default function RawInputPanel({
                   <span
                     key={rule.id}
                     title={`${rule.category}: /${rule.pattern}/`}
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-plumTint border border-plum/50 text-ink text-xs font-mono max-w-full"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--amber-bg)] border border-[var(--amber)]/40 text-[var(--amber)] text-xs font-mono max-w-full"
                   >
                     <span className="truncate">{`CUSTOM_${rule.name}`}</span>
                     <button
                       type="button"
                       onClick={() => onRemoveCustomRule?.(rule.id)}
                       aria-label={`Remove CUSTOM_${rule.name}`}
-                      className="text-muted hover:text-coral transition-colors duration-150 cursor-pointer shrink-0"
+                      className="text-[var(--text-muted)] hover:text-[var(--red)] transition-colors duration-150 cursor-pointer shrink-0"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -905,8 +931,8 @@ export default function RawInputPanel({
               </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </Panel>
   )
 }

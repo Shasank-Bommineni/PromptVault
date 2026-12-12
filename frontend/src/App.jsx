@@ -84,6 +84,7 @@ export default function App() {
 
   const [securityModalOpen, setSecurityModalOpen] = useState(false)
   const [outboundDrawerOpen, setOutboundDrawerOpen] = useState(false)
+  const [auditModalOpen, setAuditModalOpen] = useState(false)
   const [presentationMode, setPresentationMode] = useState(false)
 
   useEffect(() => {
@@ -154,7 +155,7 @@ export default function App() {
   const linkEntities = sanitizeResult?.entities || analyzeResult?.entities || []
 
   return (
-    <div className="min-h-screen flex flex-col bg-ground text-ink">
+    <div className="h-[100dvh] w-full overflow-hidden grid grid-rows-[48px_minmax(0,1fr)_72px] bg-ground text-ink">
       <Header
         mode={mode}
         onModeChange={setModeAndResanitize}
@@ -171,10 +172,10 @@ export default function App() {
       />
 
       {backendOffline && (
-        <div className="bg-coralTint border-b border-coral/40 px-5 py-2">
+        <div className="fixed top-12 inset-x-0 z-40 bg-coralTint border-b border-coral/40 px-5 py-2">
           <div
             className={`mx-auto flex flex-wrap items-center justify-between gap-2 text-xs ${
-              presentationMode ? 'max-w-none w-full' : 'max-w-[1800px]'
+              presentationMode ? 'max-w-none w-full' : 'max-w-[1920px]'
             }`}
           >
             <div className="flex items-center gap-2 text-coral font-medium">
@@ -194,8 +195,8 @@ export default function App() {
       )}
 
       <main
-        className={`flex-1 mx-auto w-full px-5 py-5 ${
-          presentationMode ? 'max-w-none' : 'max-w-[1800px]'
+        className={`min-h-0 overflow-hidden mx-auto w-full px-4 py-3 ${
+          presentationMode ? 'max-w-none' : 'max-w-[1920px]'
         }`}
       >
         <EntityLinkProvider
@@ -203,7 +204,7 @@ export default function App() {
           composedLocal={composedLocal}
           occurrencesByPlaceholder={stats.occurrencesByPlaceholder}
         >
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] gap-y-2 xl:gap-x-3">
+          <div className="h-full min-h-0 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] gap-3">
             <RawInputPanel
               text={text}
               onTextChange={setText}
@@ -259,25 +260,30 @@ export default function App() {
             />
           </div>
         </EntityLinkProvider>
-
-        <StatStrip
-          sanitizeResult={sanitizeResult}
-          stats={stats}
-          vaultStats={vaultStats}
-          onViewOutboundJson={handleViewOutboundJson}
-          onExportCertificate={downloadComplianceReport}
-        />
-
-        {!presentationMode && (
-          <AuditLog
-            rows={auditRows}
-            total={auditTotal}
-            onRefresh={refreshAudit}
-            onExportAudit={downloadComplianceReport}
-            onPurge={purge}
-          />
-        )}
       </main>
+
+      <StatStrip
+        sanitizeResult={sanitizeResult}
+        stats={stats}
+        vaultStats={vaultStats}
+        auditTotal={auditTotal}
+        presentationMode={presentationMode}
+        onViewOutboundJson={handleViewOutboundJson}
+        onExportCertificate={downloadComplianceReport}
+        onOpenAudit={() => setAuditModalOpen(true)}
+        onPurge={purge}
+      />
+
+      {!presentationMode && (
+        <AuditLog
+          open={auditModalOpen}
+          onClose={() => setAuditModalOpen(false)}
+          rows={auditRows}
+          total={auditTotal}
+          onRefresh={refreshAudit}
+          onExportAudit={downloadComplianceReport}
+        />
+      )}
 
       <SecurityProofModal
         open={securityModalOpen}

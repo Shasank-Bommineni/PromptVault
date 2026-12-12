@@ -119,7 +119,7 @@ export default function SanitizedPanel({
           role="tabpanel"
           aria-labelledby={`sanitized-tab-${activeTab}`}
           tabIndex={0}
-          className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]"
+          className="flex-1 min-h-0 flex items-center justify-center rounded-md bg-well p-6 text-center"
         >
           <p className="text-xs text-dim">
             Select a sample or enter text to preview.
@@ -135,7 +135,7 @@ export default function SanitizedPanel({
           role="tabpanel"
           aria-labelledby="sanitized-tab-json"
           tabIndex={0}
-          className="flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[var(--code-size)] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
+          className="flex-1 min-h-0 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[var(--code-size)] leading-relaxed bg-well border border-line rounded-md p-3 overflow-y-auto overflow-x-hidden text-[var(--text)]"
         >
           {jsonString}
         </pre>
@@ -150,7 +150,7 @@ export default function SanitizedPanel({
             role="tabpanel"
             aria-labelledby="sanitized-tab-entities"
             tabIndex={0}
-            className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]"
+            className="flex-1 min-h-0 flex items-center justify-center rounded-md bg-well p-6 text-center"
           >
             <p className="text-xs text-dim font-mono">No entities detected.</p>
           </div>
@@ -168,7 +168,7 @@ export default function SanitizedPanel({
             tabIndex={0}
             role="region"
             aria-label="Detected entities"
-            className="flex-1 overflow-y-auto overflow-x-hidden max-h-[520px] rounded-md border border-line bg-well"
+            className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-md border border-line bg-well"
           >
             <table className="w-full table-fixed text-left border-collapse font-mono text-xs tabular-nums">
               <thead className="sticky top-0 z-10 bg-raised text-muted border-b border-line">

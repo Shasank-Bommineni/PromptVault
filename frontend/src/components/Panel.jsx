@@ -18,9 +18,9 @@ export default function Panel({
     <section
       id={id}
       style={accentTop ? { borderTopColor: 'var(--amber)' } : undefined}
-      className={`flex flex-col bg-surface border border-line rounded-lg overflow-hidden ${className}`}
+      className={`flex flex-col h-full min-h-0 bg-surface border border-line rounded-lg overflow-hidden ${className}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5 border-b border-line bg-raised/60">
+      <div className="shrink-0 flex flex-wrap items-start justify-between gap-2 px-3.5 py-2 border-b border-line bg-raised/60">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
             <h2 className="text-sm font-semibold text-[var(--text)] truncate">
@@ -53,10 +53,12 @@ export default function Panel({
         )}
       </div>
 
-      <div className="flex-1 p-3.5 flex flex-col min-h-0">{children}</div>
+      <div className="flex-1 min-h-0 p-3 flex flex-col overflow-y-auto overflow-x-hidden">
+        {children}
+      </div>
 
       {footer && (
-        <div className="px-4 py-2.5 border-t border-line bg-raised/40 text-xs">
+        <div className="shrink-0 px-3.5 py-2 border-t border-line bg-raised/40 text-xs">
           {footer}
         </div>
       )}

@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
-  ChevronDown,
-  ChevronRight,
   Copy,
   Loader2,
-  RotateCcw
+  RotateCcw,
+  X
 } from 'lucide-react'
 import MarkdownOutput from './MarkdownOutput.jsx'
 import Panel from './Panel.jsx'
@@ -33,6 +32,17 @@ export default function ResponsePanel({
   const [rehydrateResult, setRehydrateResult] = useState(null)
   const [streamedMarkdown, setStreamedMarkdown] = useState('')
   const [restoreFlashing, setRestoreFlashing] = useState(false)
+
+  useEffect(() => {
+    if (!rehydrateOpen) return undefined
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setRehydrateOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [rehydrateOpen])
 
   useEffect(() => {
     const fullText = analyzeResult?.raw_response_text || ''
@@ -206,7 +216,7 @@ export default function ResponsePanel({
           role="tabpanel"
           aria-labelledby={activeTabId}
           tabIndex={0}
-          className="flex-1 flex items-center justify-center rounded-md bg-well p-6 text-center min-h-[360px]"
+          className="flex-1 min-h-0 flex items-center justify-center rounded-md bg-well p-6 text-center"
         >
           <p className="text-xs text-dim">
             Run Sanitize &amp; ask Gemini to view output.
@@ -221,7 +231,7 @@ export default function ResponsePanel({
         role="tabpanel"
         aria-labelledby={activeTabId}
         tabIndex={0}
-        className="flex-1 bg-well border border-line rounded-md p-3.5 overflow-y-auto overflow-x-hidden max-h-[520px] text-[var(--text)]"
+        className="flex-1 min-h-0 bg-well border border-line rounded-md p-3.5 overflow-y-auto overflow-x-hidden text-[var(--text)]"
       >
         <MarkdownOutput
           rawMarkdown={
@@ -305,22 +315,42 @@ export default function ResponsePanel({
         </div>
       }
       footer={
-        analyzeResult ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
-            <span className="text-muted">
-              {`${restoredTotal} ${
-                restoredTotal === 1 ? 'placeholder' : 'placeholders'
-              } restored (${uniqueRestored} unique)`}
-            </span>
-            <span className="text-sage font-medium">0 real bytes leaked</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="flex items-center gap-3 font-mono">
+            {analyzeResult ? (
+              <>
+                <span className="text-muted">
+                  {`${restoredTotal} ${
+                    restoredTotal === 1 ? 'placeholder' : 'placeholders'
+                  } restored (${uniqueRestored} unique)`}
+                </span>
+                <span className="text-sage font-medium">
+                  0 real bytes leaked
+                </span>
+              </>
+            ) : (
+              <span className="text-dim">Idle</span>
+            )}
           </div>
-        ) : (
-          <div className="text-xs text-dim font-mono">Idle</div>
-        )
+
+          <button
+            type="button"
+            onClick={() => setRehydrateOpen(true)}
+            aria-expanded={rehydrateOpen}
+            aria-haspopup="dialog"
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] border border-[var(--border)] bg-well hover:border-[var(--border-strong)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] transition-colors duration-150 cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+            <span>Show restore map</span>
+            {vaultEntries > 0 && (
+              <span className="font-mono text-dim">{`(${vaultEntries} in vault)`}</span>
+            )}
+          </button>
+        </div>
       }
     >
       {warnings.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+        <div className="shrink-0 flex flex-wrap items-center gap-1.5 mb-2.5">
           {warnings.map((w) => (
             <span
               key={w}
@@ -335,34 +365,43 @@ export default function ResponsePanel({
 
       {renderBody()}
 
-      <div className="mt-3 pt-2 border-t border-line">
-        <button
-          type="button"
-          onClick={() => setRehydrateOpen((prev) => !prev)}
-          aria-expanded={rehydrateOpen}
-          aria-controls="rehydrate-external-drawer"
-          className="w-full flex items-center justify-between gap-2 py-1 text-left text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+      {rehydrateOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setRehydrateOpen(false)
+            }
+          }}
         >
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-            {rehydrateOpen ? (
-              <ChevronDown className="w-3.5 h-3.5 text-muted shrink-0" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
-            )}
-            <span>Show restore map</span>
-          </span>
-          {vaultEntries > 0 && (
-            <span className="text-xs font-mono text-dim tabular-nums">
-              {`${vaultEntries} in vault`}
-            </span>
-          )}
-        </button>
-
-        {rehydrateOpen && (
           <div
             id="rehydrate-external-drawer"
-            className="pt-2.5 space-y-2.5"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Show restore map"
+            className="w-full max-w-lg rounded-[6px] bg-[var(--panel-raised)] border border-[var(--border-strong)] p-4 shadow-[0_1px_0_rgba(0,0,0,0.4)] space-y-3"
           >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+              <div className="flex items-baseline gap-2">
+                <h3 className="text-sm font-semibold text-[var(--text)]">
+                  Show restore map
+                </h3>
+                {vaultEntries > 0 && (
+                  <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
+                    {`${vaultEntries} in vault`}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setRehydrateOpen(false)}
+                aria-label="Close restore map"
+                className="w-7 h-7 inline-flex items-center justify-center rounded-[6px] bg-transparent hover:bg-well text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
             <textarea
               id="external-rehydrate-input"
               aria-label="External snippet to re-hydrate"
@@ -379,7 +418,7 @@ export default function ResponsePanel({
                 onClick={handleRehydrateExternal}
                 disabled={!externalText.trim() || rehydrating}
                 aria-busy={rehydrating}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-plum text-ink hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium transition-opacity duration-150 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] bg-[var(--amber)] text-[#0D0E10] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition-opacity duration-150 cursor-pointer"
               >
                 {rehydrating ? (
                   <>
@@ -450,8 +489,8 @@ export default function ResponsePanel({
               </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </Panel>
   )
 }
